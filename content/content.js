@@ -1,4 +1,4 @@
-﻿// Prevent duplicate injection
+// Prevent duplicate injection
 if (window.GrokLoopInjected) {
     console.log('Grok Imagine Loop content script already loaded. Skipping re-initialization.');
 } else {
@@ -423,7 +423,16 @@ if (window.GrokLoopInjected) {
             return 12 + Math.random() * 18;
         };
 
-        element.focus();
+        // Determine actual element to type on for contenteditable to avoid breaking React/Lexical structure
+        let targetElement = element;
+        if (element.tagName === 'DIV' && (element.getAttribute('contenteditable') === 'true' || element.getAttribute('role') === 'textbox')) {
+            const innerP = element.querySelector('p');
+            if (innerP) {
+                targetElement = innerP;
+            }
+        }
+
+        targetElement.focus();
 
         if (element.tagName === 'TEXTAREA' || element.tagName === 'INPUT') {
             const descriptor = element.tagName === 'TEXTAREA'
@@ -449,23 +458,24 @@ if (window.GrokLoopInjected) {
 
         const selection = window.getSelection();
         const range = document.createRange();
-        range.selectNodeContents(element);
+        range.selectNodeContents(targetElement);
         selection.removeAllRanges();
         selection.addRange(range);
-        await dispatchTypingEvents(element, 'deleteContentBackward', null, 'Backspace');
+        await dispatchTypingEvents(targetElement, 'deleteContentBackward', null, 'Backspace');
         document.execCommand('delete', false, null);
-        await finishTypingEvents(element, 'deleteContentBackward', null, 'Backspace');
+        await finishTypingEvents(targetElement, 'deleteContentBackward', null, 'Backspace');
 
         for (const char of text) {
             const inputType = char === '\n' ? 'insertLineBreak' : 'insertText';
             const key = char === '\n' ? 'Enter' : char;
-            await dispatchTypingEvents(element, inputType, char, key);
+            await dispatchTypingEvents(targetElement, inputType, char, key);
             document.execCommand('insertText', false, char);
-            await finishTypingEvents(element, inputType, char, key);
+            await finishTypingEvents(targetElement, inputType, char, key);
             await new Promise(r => setTimeout(r, delayFor(char)));
         }
 
-        element.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+        targetElement.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+        element.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
     }
 
     async function insertTextFast(element, text) {
