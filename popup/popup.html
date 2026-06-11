@@ -10,9 +10,18 @@
 
   <!-- Tab Header -->
   <div class="tabs-header">
-    <button class="tab-btn active" data-tab="tab-main">Main</button>
-    <button class="tab-btn" data-tab="tab-settings">Settings</button>
-    <button class="tab-btn" data-tab="tab-about">About</button>
+    <button class="tab-btn active" data-tab="tab-main">
+      <span class="tab-icon">☷</span>
+      การควบคุม
+    </button>
+    <button class="tab-btn" data-tab="tab-settings">
+      <span class="tab-icon">⚙</span>
+      การตั้งค่า
+    </button>
+    <button class="tab-btn" data-tab="tab-run">
+      <span class="tab-icon">⌕</span>
+      บันทึกคิว
+    </button>
   </div>
 
   <!-- MAIN TAB -->
@@ -23,9 +32,49 @@
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
         <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;">
           <img src="../icons/icon48.png" style="width: 24px; height: 24px; background: #000; border-radius: 6px;">
-          Grok Imagine Loop
+          Flow Automation
         </h3>
         <span id="versionNumber" style="font-size: 10px; color: var(--text-dim);"></span>
+      </div>
+
+      <div class="mode-grid" aria-label="Generation mode shortcuts">
+        <button class="mode-card active" data-output-mode="image" data-generation-mode="mix" title="Generate images from text prompts.">
+          <span class="mode-icon">✧</span>
+          <span>ข้อความเป็นรูปภาพ</span>
+        </button>
+        <button class="mode-card" data-output-mode="video" data-generation-mode="frame" title="Generate video clips from text prompts.">
+          <span class="mode-icon">▻</span>
+          <span>ข้อความเป็นวิดีโอ</span>
+        </button>
+        <button class="mode-card" data-output-mode="image" data-generation-mode="mix" data-reuse-image="true" title="Use uploaded frames as image input.">
+          <span class="mode-icon">▧</span>
+          <span>รูปภาพเป็นรูปภาพ</span>
+        </button>
+        <button class="mode-card" data-output-mode="video" data-generation-mode="frame" data-reuse-image="true" title="Use uploaded or chained frames as video input.">
+          <span class="mode-icon">◫</span>
+          <span>เฟรมเป็นวิดีโอ</span>
+        </button>
+        <button class="mode-card" data-output-mode="video" data-generation-mode="mix" title="Use Flow Mix mode for video generation.">
+          <span class="mode-icon">▦</span>
+          <span>ส่วนประกอบเป็นวิดีโอ</span>
+        </button>
+        <button class="mode-card" data-output-mode="video" data-generation-mode="mix" data-agent="true" title="Prepare Flow settings for agent-assisted generation.">
+          <span class="mode-icon">✦</span>
+          <span>ระบบอัตโนมัติของเอเจนต์</span>
+        </button>
+      </div>
+
+      <div class="flow-quick-row">
+        <div class="quick-card">
+          <label for="quickBatchView">พร้อมสำหรับเจ็น</label>
+          <div id="quickBatchView" class="quick-value">x2</div>
+          <span>จำนวนผลลัพธ์ต่อพรอมต์</span>
+        </div>
+        <div class="quick-card">
+          <label for="quickDelayView">ความล่าช้าแบบสุ่ม</label>
+          <div id="quickDelayView" class="quick-value">5s - 15s</div>
+          <span>เวลาก่อนจัดการพรอมต์ถัดไป</span>
+        </div>
       </div>
 
       <!-- Global Initial Image -->
@@ -80,32 +129,38 @@
       </div>
 
       <!-- Bulk Prompts Input (Synced) -->
-      <div class="input-group">
-        <label for="bulkPrompts">Scene Prompts (One scene per line)</label>
-        <textarea id="bulkPrompts" placeholder="Paste your script here...&#10;Line 1 = Scene 1&#10;Line 2 = Scene 2"
-          style="height: 100px;"></textarea>
+      <div class="prompt-panel">
+        <div class="section-head">
+          <label for="bulkPrompts">พรอมต์</label>
+          <span id="promptCountBadge">0 ที่ใช้งานอยู่</span>
+        </div>
+        <textarea id="bulkPrompts" placeholder="ตัวอย่าง:&#10;พรอมต์แรกที่ยาว&#10;สามารถครอบคลุมหลายบรรทัดได้&#10;&#10;พรอมต์ที่สองเริ่มหลังบรรทัดว่าง&#10;&#10;พรอมต์ที่สาม"
+          style="height: 150px;"></textarea>
+        <p class="field-hint">คั่นแต่ละพรอมต์ด้วยบรรทัดว่าง</p>
       </div>
 
       <!-- Scenes List (Visual & Images) -->
-      <label style="margin-bottom: 8px;">Scene Details</label>
+      <div class="section-head">
+        <label style="margin-bottom: 0;">คิวพรอมต์</label>
+        <span id="sceneCountBadge">0 รายการ</span>
+      </div>
       <div id="scenes-container" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px;">
         <!-- Scenes injected here -->
       </div>
 
-      <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+      <div class="queue-actions" style="display: flex; gap: 10px; margin-bottom: 15px;">
         <button id="addSceneBtn"
           style="flex: 1; padding: 8px; background: #333; border: 1px solid #444; color: #fff; border-radius: 4px; cursor: pointer;"
-          title="Add a new empty scene to the end of the list.">+
-          Add Scene</button>
+          title="Add a new empty scene to the end of the list.">เพิ่มพรอมต์</button>
         <button id="clearScenesBtn"
           style="width: auto; padding: 8px; background: #333; border: 1px solid #444; color: #f55; border-radius: 4px; cursor: pointer;"
-          title="Remove all scenes and clear the list.">Clear</button>
+          title="Remove all scenes and clear the list.">ล้างแคช</button>
       </div>
     </div> <!-- End .tab-scroll-pane -->
 
     <!-- Actions (Sticky Footer) -->
     <div class="tab-footer">
-      <button id="startBtn" title="Start or Pause the automation loop.">Start Generation</button>
+      <button id="startBtn" title="Start or pause the automation queue.">เริ่ม</button>
       <div id="status" class="status"></div>
     </div>
   </div>
@@ -185,6 +240,78 @@
       </div>
     </div>
 
+    <div style="background: #15171a; border: 1px solid #2a2d31; border-radius: 6px; padding: 12px; margin-bottom: 15px;">
+      <label style="color: var(--primary); font-size: 11px; font-weight: bold; margin-bottom: 12px;">FLOW GENERATION PANEL</label>
+
+      <div class="row">
+        <div class="col input-group">
+          <label for="outputMode" title="Choose whether Flow should generate images or videos.">Media Type</label>
+          <select id="outputMode">
+            <option value="image">Image</option>
+            <option value="video">Video</option>
+          </select>
+        </div>
+        <div class="col input-group">
+          <label for="generationMode" title="Video generation mode in Flow. Image mode ignores this setting.">Generation Mode</label>
+          <select id="generationMode">
+            <option value="frame">Frame</option>
+            <option value="mix">Mix</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col input-group">
+          <label for="aspectRatio" title="Aspect ratio to select in the Flow settings menu.">Aspect Ratio</label>
+          <select id="aspectRatio">
+            <option value="16:9">16:9</option>
+            <option value="4:3">4:3</option>
+            <option value="1:1">1:1</option>
+            <option value="3:4">3:4</option>
+            <option value="9:16">9:16</option>
+          </select>
+        </div>
+        <div class="col input-group">
+          <label for="generationCount" title="Number of results Flow should create for each prompt.">Batch</label>
+          <select id="generationCount">
+            <option value="1">1x</option>
+            <option value="2">2x</option>
+            <option value="3">3x</option>
+            <option value="4">4x</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col input-group">
+          <label for="flowModel" title="Model to select in Flow. Choose Current to leave Flow's current model unchanged.">Model</label>
+          <select id="flowModel">
+            <option value="">Current</option>
+            <option value="Nano Banana 2">Nano Banana 2</option>
+            <option value="Omni Flash">Omni Flash</option>
+            <option value="Veo 3.1 - Lite">Veo 3.1 - Lite</option>
+            <option value="Veo 3.1 - Fast">Veo 3.1 - Fast</option>
+            <option value="Veo 3.1 - Quality">Veo 3.1 - Quality</option>
+          </select>
+        </div>
+        <div class="col input-group">
+          <label for="flowDuration" title="Video duration. Image mode ignores this setting.">Duration</label>
+          <select id="flowDuration">
+            <option value="">Current</option>
+            <option value="4s">4s</option>
+            <option value="6s">6s</option>
+            <option value="8s">8s</option>
+            <option value="10s">10s</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="input-group" style="margin-bottom: 0;">
+        <label for="creditEstimate" title="Read-only value reported by Flow after settings are applied.">Credit Estimator</label>
+        <input type="text" id="creditEstimate" value="Flow will report credits in the page" readonly>
+      </div>
+    </div>
+
     <div class="row">
       <div class="col input-group">
         <label for="timeout"
@@ -239,9 +366,9 @@
         <label for="upscale" style="margin: 0; cursor: pointer;">Upscale Result (High Quality)</label>
       </div>
       <div style="display: flex; align-items: center; gap: 8px;"
-        title="Automatically download the video file (MP4) to your computer when finished.">
+        title="Automatically download generated images or videos when finished.">
         <input type="checkbox" id="autoDownload" checked style="width: auto; margin: 0;">
-        <label for="autoDownload" style="margin: 0; cursor: pointer;">Auto-Download Videos</label>
+        <label for="autoDownload" style="margin: 0; cursor: pointer;">ดาวน์โหลดผลลัพธ์อัตโนมัติ</label>
       </div>
       <div style="display: flex; align-items: center; gap: 8px;"
         title="Automatically click 'Skip' if an A/B test or feedback modal appears.">
@@ -269,9 +396,9 @@
         <label for="showDebugLogs" style="margin: 0; cursor: pointer;">Show Debug Logs</label>
       </div>
       <div style="display: flex; align-items: center; gap: 8px;"
-        title="If checked: The loop will PAUSE after every single video generation. Used for manual review at each step.">
+        title="If checked: The loop will PAUSE after every generated result. Used for manual review at each step.">
         <input type="checkbox" id="pauseAfterScene" style="width: auto; margin: 0;">
-        <label for="pauseAfterScene" style="margin: 0; cursor: pointer;">Pause after every video</label>
+        <label for="pauseAfterScene" style="margin: 0; cursor: pointer;">พักหลังจบแต่ละผลลัพธ์</label>
       </div>
     </div>
 
@@ -315,7 +442,7 @@
   <div id="tab-about" class="tab-content">
     <h3 class="tab-title">About</h3>
     <div class="about-section">
-      <p style="margin: 0 0 12px;">Automate Grok Imagine looped videos.</p>
+      <p style="margin: 0 0 12px;">Automate Google Labs Flow image and video queues.</p>
       <ul style="margin-bottom: 12px; padding-left: 20px;">
         <li><strong>Smart Loops:</strong> Auto-Frame Extraction & Chaining</li>
         <li><strong>Quality & Files:</strong> Upscaling & Auto-Download Support</li>
@@ -423,6 +550,69 @@
   </template>
 
   <!-- Custom Modal -->
+  <div id="flow-page-guard" class="flow-page-guard" style="display: none;">
+    <div class="flow-page-guard-card">
+      <div class="flow-page-guard-icon">ⓘ</div>
+      <h3>ไม่ได้อยู่ในหน้าโปรเจกต์ Flow</h3>
+      <p>เครื่องมือ Flow Automation ทำงานได้เฉพาะเมื่อคุณอยู่ในหน้าโปรเจกต์ Flow เท่านั้น</p>
+      <button id="openFlowPageBtn" class="flow-page-guard-btn">↗ ไปที่ Flow</button>
+    </div>
+  </div>
+
+  <div id="startup-help-overlay" class="startup-help-overlay" style="display: none;">
+    <div class="startup-help-modal">
+      <button id="startupHelpCloseBtn" class="startup-help-close" title="ปิด">×</button>
+      <h2>แก้ไขข้อผิดพลาด "กิจกรรมผิดปกติ"</h2>
+
+      <div class="startup-alert">
+        <div class="startup-alert-icon">ⓘ</div>
+        <p>หาก Google Flow แสดงข้อผิดพลาดเกี่ยวกับกิจกรรมผิดปกติ ให้ลองทำตามขั้นตอนเหล่านี้ก่อนเริ่มคิว</p>
+      </div>
+
+      <div class="startup-section-label">เบราว์เซอร์ที่รองรับ:</div>
+      <div class="startup-browser-grid">
+        <button class="startup-browser-card" data-url="https://www.google.com/chrome/">
+          <span class="browser-mark chrome-mark">●</span>
+          <span>
+            <strong>Google Chrome</strong>
+            <small>google.com/chrome</small>
+          </span>
+          <span class="startup-open-icon">↗</span>
+        </button>
+        <button class="startup-browser-card recommended" data-url="https://www.microsoft.com/edge">
+          <span class="browser-mark edge-mark">●</span>
+          <span>
+            <strong>Microsoft Edge</strong>
+            <small>microsoft.com/edge</small>
+          </span>
+          <span class="recommend-badge">แนะนำ</span>
+          <span class="startup-open-icon">↗</span>
+        </button>
+      </div>
+
+      <div class="startup-fix-box">
+        <strong>วิธีแก้ไข:</strong>
+        <ol>
+          <li>คลิกปุ่ม "ล้างแคช" ใกล้ปุ่ม "เริ่ม" แล้วลองอีกครั้ง</li>
+          <li>ลองสร้างโปรเจกต์ใหม่ แล้วเรียกใช้งานที่นั่น</li>
+          <li>ลองเปิดโปรไฟล์ Chrome หรือ Edge ใหม่ หากกิจกรรมผิดปกติยังคงเกิดขึ้น</li>
+          <li>ตรวจสอบให้แน่ใจว่าคุณสามารถส่ง prompt ด้วยตัวเองได้อย่างน้อย 3 ครั้งติดต่อกัน</li>
+        </ol>
+        <p>หมายเหตุ: หากบัญชี Google Flow ถูกจำกัดจากฝั่งเซิร์ฟเวอร์ extension จะไม่สามารถแก้ไขข้อจำกัดนั้นได้โดยตรง</p>
+      </div>
+
+      <div class="startup-install-box">
+        <strong>ลิงก์สำหรับติดตั้ง/จัดการ extension</strong>
+        <div class="startup-copy-row">
+          <input id="startupInstallLink" type="text" readonly value="chrome://extensions/">
+          <button id="startupCopyLinkBtn">คัดลอกลิงก์</button>
+        </div>
+      </div>
+
+      <button id="startupHelpOkBtn" class="startup-ok-btn">✓ เข้าใจแล้ว</button>
+    </div>
+  </div>
+
   <div id="custom-modal-overlay" class="modal-overlay" style="display: none;">
     <div class="custom-modal">
       <h3 id="modal-title">Confirm</h3>

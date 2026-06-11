@@ -57,6 +57,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const modalMessage = document.getElementById('modal-message');
     const modalConfirmBtn = document.getElementById('modal-confirm-btn');
     const modalCancelBtn = document.getElementById('modal-cancel-btn');
+    const startupHelpOverlay = document.getElementById('startup-help-overlay');
+    const startupHelpCloseBtn = document.getElementById('startupHelpCloseBtn');
+    const startupHelpOkBtn = document.getElementById('startupHelpOkBtn');
+    const startupCopyLinkBtn = document.getElementById('startupCopyLinkBtn');
+    const startupInstallLink = document.getElementById('startupInstallLink');
+    const startupBrowserCards = document.querySelectorAll('.startup-browser-card');
+    const flowPageGuard = document.getElementById('flow-page-guard');
+    const openFlowPageBtn = document.getElementById('openFlowPageBtn');
+    const FLOW_HOME_URL = 'https://labs.google/fx/th/tools/flow';
 
     let currentConfirmCallback = null;
 
@@ -102,6 +111,120 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // --- End Custom Modal Logic ---
 
+    function showStartupHelp() {
+        if (startupHelpOverlay) startupHelpOverlay.style.display = 'flex';
+    }
+
+    function closeStartupHelp() {
+        if (startupHelpOverlay) startupHelpOverlay.style.display = 'none';
+    }
+
+    async function copyStartupLink() {
+        const value = startupInstallLink?.value || 'chrome://extensions/';
+        try {
+            await navigator.clipboard.writeText(value);
+            if (startupCopyLinkBtn) startupCopyLinkBtn.textContent = 'คัดลอกแล้ว';
+            setTimeout(() => {
+                if (startupCopyLinkBtn) startupCopyLinkBtn.textContent = 'คัดลอกลิงก์';
+            }, 1400);
+        } catch (err) {
+            if (startupInstallLink) {
+                startupInstallLink.focus();
+                startupInstallLink.select();
+            }
+        }
+    }
+
+    if (startupHelpCloseBtn) startupHelpCloseBtn.onclick = closeStartupHelp;
+    if (startupHelpOkBtn) startupHelpOkBtn.onclick = closeStartupHelp;
+    if (startupCopyLinkBtn) startupCopyLinkBtn.onclick = copyStartupLink;
+    if (startupHelpOverlay) {
+        startupHelpOverlay.addEventListener('click', (e) => {
+            if (e.target === startupHelpOverlay) closeStartupHelp();
+        });
+    }
+    startupBrowserCards.forEach(card => {
+        card.addEventListener('click', () => {
+            const url = card.dataset.url;
+            if (url) chrome.tabs.create({ url });
+        });
+    });
+    setTimeout(showStartupHelp, 120);
+
+    function isFlowProjectUrl(url = '') {
+        try {
+            const parsed = new URL(url);
+            const host = parsed.hostname;
+            const path = parsed.pathname;
+            const isLabsFlow = host === 'labs.google' && path.includes('/fx/') && path.includes('/tools/flow') && path.includes('/project/');
+            const isFlowHostProject = host.endsWith('flow.google') && path.includes('/project/');
+            return isLabsFlow || isFlowHostProject;
+        } catch (err) {
+            return false;
+        }
+    }
+
+    function isFlowHomeUrl(url = '') {
+        try {
+            const parsed = new URL(url);
+            return parsed.hostname === 'labs.google' && parsed.pathname.includes('/fx/') && parsed.pathname.includes('/tools/flow');
+        } catch (err) {
+            return false;
+        }
+    }
+
+    async function getCurrentActiveTab() {
+        const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        return activeTab || null;
+    }
+
+    async function openOrFocusFlowPage() {
+        const allTabs = await chrome.tabs.query({});
+        const projectTab = allTabs.find(t => isFlowProjectUrl(t.url));
+        const flowTab = projectTab || allTabs.find(t => isFlowHomeUrl(t.url));
+
+        if (flowTab) {
+            await chrome.tabs.update(flowTab.id, { active: true });
+            if (flowTab.windowId !== undefined) await chrome.windows.update(flowTab.windowId, { focused: true });
+            return flowTab;
+        }
+
+        return chrome.tabs.create({ url: FLOW_HOME_URL });
+    }
+
+    async function refreshFlowPageGuard() {
+        if (!flowPageGuard) return false;
+        const activeTab = await getCurrentActiveTab();
+        const onProjectPage = !!activeTab && isFlowProjectUrl(activeTab.url);
+        const onFlowHome = !!activeTab && isFlowHomeUrl(activeTab.url);
+        flowPageGuard.style.display = onProjectPage ? 'none' : 'flex';
+        const guardTitle = flowPageGuard.querySelector('h3');
+        const guardText = flowPageGuard.querySelector('p');
+        if (guardTitle && guardText) {
+            if (onFlowHome) {
+                guardTitle.textContent = 'ยังไม่ได้อยู่ในหน้าโปรเจกต์ Flow';
+                guardText.textContent = 'โปรดเปิดหรือสร้างโปรเจกต์ Flow ก่อนเริ่ม automation';
+            } else {
+                guardTitle.textContent = 'ไม่ได้อยู่ในหน้าโปรเจกต์ Flow';
+                guardText.textContent = 'เครื่องมือ Flow Automation ทำงานได้เฉพาะเมื่อคุณอยู่ในหน้าโปรเจกต์ Flow เท่านั้น';
+            }
+        }
+        return onProjectPage;
+    }
+
+    if (openFlowPageBtn) {
+        openFlowPageBtn.onclick = async () => {
+            await openOrFocusFlowPage();
+            setTimeout(refreshFlowPageGuard, 500);
+        };
+    }
+
+    chrome.tabs.onActivated.addListener(() => refreshFlowPageGuard());
+    chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+        if (changeInfo.url || changeInfo.status === 'complete') refreshFlowPageGuard();
+    });
+    setTimeout(refreshFlowPageGuard, 250);
+
     // resumeBtn removed
 
     // Scene Management Elements
@@ -129,6 +252,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const pauseOnModerationInput = document.getElementById('pauseOnModeration');
     const pauseAfterSceneInput = document.getElementById('pauseAfterScene');
     const upscaleInput = document.getElementById('upscale');
+    const outputModeInput = document.getElementById('outputMode');
+    const generationModeInput = document.getElementById('generationMode');
+    const aspectRatioInput = document.getElementById('aspectRatio');
+    const generationCountInput = document.getElementById('generationCount');
+    const flowModelInput = document.getElementById('flowModel');
+    const flowDurationInput = document.getElementById('flowDuration');
+    const creditEstimateInput = document.getElementById('creditEstimate');
     const resetInputsBtn = document.getElementById('resetInputsBtn');
     const filenamePrefixInput = document.getElementById('filenamePrefix');
     const statusDiv = document.getElementById('status');
@@ -177,6 +307,76 @@ document.addEventListener('DOMContentLoaded', () => {
         debugLogViewer.scrollTop = debugLogViewer.scrollHeight;
     }
 
+    function getFlowSettings() {
+        return {
+            outputMode: outputModeInput ? outputModeInput.value : 'image',
+            generationMode: generationModeInput ? generationModeInput.value : 'mix',
+            aspectRatio: aspectRatioInput ? aspectRatioInput.value : '16:9',
+            generationCount: generationCountInput ? parseInt(generationCountInput.value) || 2 : 2,
+            flowModel: flowModelInput ? flowModelInput.value : '',
+            flowDuration: flowDurationInput ? flowDurationInput.value : ''
+        };
+    }
+
+    function applyFlowSettings(settings = {}) {
+        if (outputModeInput && settings.outputMode !== undefined) outputModeInput.value = settings.outputMode || 'image';
+        if (generationModeInput && settings.generationMode !== undefined) generationModeInput.value = settings.generationMode || 'mix';
+        if (aspectRatioInput && settings.aspectRatio !== undefined) aspectRatioInput.value = settings.aspectRatio || '16:9';
+        if (generationCountInput && settings.generationCount !== undefined) generationCountInput.value = String(settings.generationCount || 2);
+        if (flowModelInput && settings.flowModel !== undefined) flowModelInput.value = settings.flowModel || '';
+        if (flowDurationInput && settings.flowDuration !== undefined) flowDurationInput.value = settings.flowDuration || '';
+        updateQuickViews();
+        updateModeCards();
+    }
+
+    function parseBulkPrompts(rawText) {
+        const normalized = (rawText || '').replace(/\r\n/g, '\n').trim();
+        if (!normalized) return [];
+        return normalized
+            .split(/\n\s*\n+/)
+            .map(prompt => prompt.trim())
+            .filter(Boolean);
+    }
+
+    function serializeScenesForBulk() {
+        return scenes.map(s => s.prompt || '').join('\n\n');
+    }
+
+    function updateQuickViews() {
+        if (quickBatchView && generationCountInput) quickBatchView.textContent = `${generationCountInput.value || 2}x`;
+        if (quickDelayView && maxDelayInput) {
+            const max = parseInt(maxDelayInput.value) || 15;
+            const min = Math.max(1, Math.round(max * 0.33));
+            quickDelayView.textContent = `${min}s - ${max}s`;
+        }
+    }
+
+    function updatePromptBadges() {
+        const activeCount = scenes.filter(s => s && (s.prompt.trim() !== '' || s.image)).length;
+        if (promptCountBadge) promptCountBadge.textContent = `${activeCount} ที่ใช้งานอยู่`;
+        if (sceneCountBadge) sceneCountBadge.textContent = `${scenes.length} รายการ`;
+    }
+
+    function updateModeCards() {
+        if (!modeCards.length || !outputModeInput || !generationModeInput) return;
+        let activated = false;
+        modeCards.forEach(card => {
+            card.classList.remove('active');
+            const wantsReuse = card.dataset.reuseImage === 'true';
+            const reuseMatches = wantsReuse ? !!reuseInitialImageInput?.checked : !reuseInitialImageInput?.checked;
+            const generationMatches = outputModeInput.value === 'image' ||
+                !card.dataset.generationMode ||
+                card.dataset.generationMode === generationModeInput.value;
+            const matchesMode = card.dataset.outputMode === outputModeInput.value &&
+                generationMatches &&
+                reuseMatches;
+            if (!activated && matchesMode) {
+                card.classList.add('active');
+                activated = true;
+            }
+        });
+    }
+
 
 
 
@@ -213,7 +413,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     pauseAfterScene: pauseAfterSceneInput.checked,
                     birthYear: birthYearInput.value,
                     globalPrompt: globalPromptInput.value,
-                    filenamePrefix: filenamePrefixInput ? filenamePrefixInput.value : ''
+                    filenamePrefix: filenamePrefixInput ? filenamePrefixInput.value : '',
+                    ...getFlowSettings()
                 },
                 scenes: scenes.map(s => ({
                     prompt: s.prompt,
@@ -273,6 +474,11 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) { console.error(e); }
 
     const bulkPromptsInput = document.getElementById('bulkPrompts');
+    const promptCountBadge = document.getElementById('promptCountBadge');
+    const sceneCountBadge = document.getElementById('sceneCountBadge');
+    const quickBatchView = document.getElementById('quickBatchView');
+    const quickDelayView = document.getElementById('quickDelayView');
+    const modeCards = document.querySelectorAll('.mode-card');
 
     // --- Tab Logic ---
     const tabs = document.querySelectorAll('.tab-btn');
@@ -288,6 +494,20 @@ document.addEventListener('DOMContentLoaded', () => {
             tab.classList.add('active');
             const targetId = tab.getAttribute('data-tab');
             document.getElementById(targetId).classList.add('active');
+        });
+    });
+
+    modeCards.forEach(card => {
+        card.addEventListener('click', () => {
+            if (outputModeInput && card.dataset.outputMode) outputModeInput.value = card.dataset.outputMode;
+            if (generationModeInput && card.dataset.generationMode) generationModeInput.value = card.dataset.generationMode;
+            if (reuseInitialImageInput && card.dataset.reuseImage === 'true') reuseInitialImageInput.checked = true;
+            if (reuseInitialImageInput && !card.dataset.reuseImage) reuseInitialImageInput.checked = false;
+            updateInitialImageLabel();
+            updateModeCards();
+            updateQuickViews();
+            saveConfigs();
+            renderScenes();
         });
     });
 
@@ -355,7 +575,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Sync Bulk Input (only if not focused to avoid cursor jumps)
         if (document.activeElement !== bulkPromptsInput) {
-            bulkPromptsInput.value = scenes.map(s => s.prompt).join('\n');
+            bulkPromptsInput.value = serializeScenesForBulk();
         }
 
         if (scenes.length === 0) {
@@ -464,6 +684,9 @@ document.addEventListener('DOMContentLoaded', () => {
             loopsInput.value = scenes.length;
             loopsInput.readOnly = true; // Controlled by list size
         }
+        updatePromptBadges();
+        updateQuickViews();
+        updateModeCards();
 
         // Restore video previews if state exists
         if (lastKnownState && typeof updateScenePreviews === 'function') {
@@ -472,49 +695,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateBulkFromScenes() {
-        bulkPromptsInput.value = scenes.map(s => s.prompt).join('\n');
+        bulkPromptsInput.value = serializeScenesForBulk();
+        updatePromptBadges();
     }
 
-    // Bulk Input Listener
-    // Bulk Input Listener
     bulkPromptsInput.addEventListener('input', () => {
-        const rawLines = bulkPromptsInput.value.split('\n');
+        const parsedPrompts = parseBulkPrompts(bulkPromptsInput.value);
 
-        // Intelligent Filter: Remove trailing empty lines ONLY if they don't map to a scene with an image
-        while (rawLines.length > 0) {
-            const lastIdx = rawLines.length - 1;
-            const line = rawLines[lastIdx];
-
-            // If text is present, keep it.
-            if (line.trim() !== '') break;
-
-            // If text is empty...
-            const correspondingScene = scenes[lastIdx];
-            if (correspondingScene && correspondingScene.image) {
-                // Keep it (it has an image)
-                break;
-            }
-
-            // Otherwise, it's a phantom empty line. Remove it.
-            rawLines.pop();
-        }
-
-        // Sync lines to scenes
-        // 1. Update existing/Add new
-        rawLines.forEach((line, i) => {
+        parsedPrompts.forEach((prompt, i) => {
             if (i < scenes.length) {
-                scenes[i].prompt = line;
+                scenes[i].prompt = prompt;
             } else {
-                scenes.push({ prompt: line, image: null });
+                scenes.push({ prompt, image: null });
             }
         });
 
-        // 2. Remove extra scenes
-        if (rawLines.length < scenes.length) {
-            scenes.splice(rawLines.length);
+        if (parsedPrompts.length < scenes.length) {
+            const removableTail = scenes.slice(parsedPrompts.length).every(scene => !scene.image);
+            if (removableTail) scenes.splice(parsedPrompts.length);
         }
 
         saveScenes();
+        updatePromptBadges();
         renderScenes();
     });
 
@@ -600,7 +802,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     continueOnFailure: !pauseOnErrorInput.checked,
                     pauseOnModeration: pauseOnModerationInput.checked,
                     showDashboard: showDashboardInput.checked,
-                    filenamePrefix: filenamePrefixInput ? filenamePrefixInput.value : ''
+                    filenamePrefix: filenamePrefixInput ? filenamePrefixInput.value : '',
+                    ...getFlowSettings()
                 }
             };
 
@@ -657,6 +860,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data.settings.birthYear) birthYearInput.value = data.settings.birthYear;
                 if (data.settings.globalPrompt) globalPromptInput.value = data.settings.globalPrompt;
                 if (data.settings.filenamePrefix !== undefined && filenamePrefixInput) filenamePrefixInput.value = data.settings.filenamePrefix;
+                applyFlowSettings(data.settings);
 
                 upscaleInput.checked = !!data.settings.upscale;
                 autoDownloadInput.checked = !!data.settings.autoDownload;
@@ -791,7 +995,8 @@ document.addEventListener('DOMContentLoaded', () => {
             showDebugLogs: showDebugLogsInput.checked,
             birthYear: birthYearInput.value,
             globalPrompt: globalPromptInput.value,
-            filenamePrefix: filenamePrefixInput ? filenamePrefixInput.value : ''
+            filenamePrefix: filenamePrefixInput ? filenamePrefixInput.value : '',
+            ...getFlowSettings()
         };
         chrome.storage.local.set({ 'grokLoopConfig': config });
     }
@@ -827,10 +1032,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Attach Config Listeners
     // const pauseOnErrorInput = document.getElementById('pauseOnError'); // Moved to top
-    [timeoutInput, maxDelayInput, retryLimitInput, moderationRetryLimitInput, upscaleInput, autoDownloadInput, autoSkipInput, birthYearInput, globalPromptInput, filenamePrefixInput, pauseOnErrorInput, pauseOnModerationInput, pauseAfterSceneInput, reuseInitialImageInput, showDashboardInput, showDebugLogsInput].forEach(el => {
+    [timeoutInput, maxDelayInput, retryLimitInput, moderationRetryLimitInput, upscaleInput, autoDownloadInput, autoSkipInput, birthYearInput, globalPromptInput, filenamePrefixInput, pauseOnErrorInput, pauseOnModerationInput, pauseAfterSceneInput, reuseInitialImageInput, showDashboardInput, showDebugLogsInput, outputModeInput, generationModeInput, aspectRatioInput, generationCountInput, flowModelInput, flowDurationInput].forEach(el => {
         if (el) {
-            el.addEventListener('input', saveConfigs);
-            el.addEventListener('change', saveConfigs);
+            const persistAndRefresh = () => {
+                saveConfigs();
+                updateQuickViews();
+                updateModeCards();
+            };
+            el.addEventListener('input', persistAndRefresh);
+            el.addEventListener('change', persistAndRefresh);
         }
     });
 
@@ -902,6 +1112,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (c.birthYear) birthYearInput.value = c.birthYear;
             if (c.globalPrompt) globalPromptInput.value = c.globalPrompt;
             if (c.filenamePrefix !== undefined && filenamePrefixInput) filenamePrefixInput.value = c.filenamePrefix;
+            applyFlowSettings(c);
 
             updateInitialImageLabel(); // Sync label on load
             if (c.birthYear) birthYearInput.value = c.birthYear;
@@ -977,23 +1188,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Logic ---
     async function findGrokTab() {
-        console.log('Finding Grok Tab (Robust Mode)...');
+        console.log('Finding Google Flow Tab (Robust Mode)...');
 
         try {
             // 1. Query ALL tabs and filter manually for maximum reliability
-            // This avoids issues with strict pattern matching differences between browsers
-            // Requires "tabs" permission in manifest
             const allTabs = await chrome.tabs.query({});
 
-            // Robust Filter: Includes www, no-www, http, https, trailing slashes, etc.
-            const strictTabs = allTabs.filter(t => t.url && (
-                t.url.includes('grok.com/imagine')
-            ));
+            const strictTabs = allTabs.filter(t => isFlowProjectUrl(t.url));
 
             if (strictTabs.length > 1) {
-                console.warn('Multiple Imagine tabs found:', strictTabs.length);
+                console.warn('Multiple Google Flow tabs found:', strictTabs.length);
                 showCustomConfirm(
-                    `Multiple "grok.com/imagine" tabs detected (${strictTabs.length}).\n\nPlease close all but one to prevent conflicts.`,
+                    `Multiple Google Flow tabs detected (${strictTabs.length}).\n\nPlease close all but one to prevent conflicts.`,
                     null,
                     { title: "Multiple Tabs", showCancel: false, confirmText: "OK" }
                 );
@@ -1001,35 +1207,22 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (strictTabs.length === 1) {
-                console.log('Found exactly one Imagine tab:', strictTabs[0].id);
+                console.log('Found exactly one Google Flow tab:', strictTabs[0].id);
                 return strictTabs[0];
             }
 
-            // 2. If NO strict match, check for generic Grok/X tabs to give a better error
-            const genericTabs = allTabs.filter(t => t.url && (
-                t.url.includes('grok.com') ||
-                t.url.includes('x.com') ||
-                t.url.includes('twitter.com')
-            ));
+            // 2. If NO strict match, check for generic Google Labs tabs to give a better error
+            const genericTabs = allTabs.filter(t => isFlowHomeUrl(t.url) || (t.url && t.url.includes('labs.google')));
 
             if (genericTabs.length > 0) {
-                // User has Grok open but not on /imagine
-                console.warn('Found generic Grok tabs but not /imagine');
-                showCustomConfirm(
-                    "Found open Grok tab, but not on the Imagine page.\n\nPlease navigate to:\ngrok.com/imagine",
-                    null,
-                    { title: "Wrong Page", showCancel: false, confirmText: "OK" }
-                );
+                console.warn('Found generic Google tabs but not Flow workspace');
+                if (flowPageGuard) flowPageGuard.style.display = 'flex';
                 return null;
             }
 
             // 3. No tabs found at all
-            console.warn('No Grok tabs found.');
-            showCustomConfirm(
-                "No Grok tab found.\n\nPlease open:\ngrok.com/imagine",
-                null,
-                { title: "Tab Not Found", showCancel: false, confirmText: "Open" }
-            );
+            console.warn('No Google Flow tabs found.');
+            if (flowPageGuard) flowPageGuard.style.display = 'flex';
             return null;
 
         } catch (e) {
@@ -1165,9 +1358,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const tab = await findGrokTab();
             if (!tab) {
-                statusDiv.innerText = 'No Grok tab found! Please open grok.com.';
+                statusDiv.innerText = 'โปรดเปิดหน้าโปรเจกต์ Flow ก่อนเริ่มคิว';
                 statusDiv.style.color = 'var(--danger)';
-                showCustomConfirm("Could not find an open Grok or X.com tab.\nPlease open one and try again.", null, { title: "Tab Not Found", showCancel: false, confirmText: "OK" });
+                if (flowPageGuard) flowPageGuard.style.display = 'flex';
                 return;
             }
 
@@ -1190,6 +1383,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 showDebugLogs: showDebugLogsInput.checked,
                 birthYear: birthYearInput.value || '2000',
                 globalPrompt: globalPromptInput.value || '',
+                ...getFlowSettings(),
 
                 // NEW Payload Structure
                 scenes: validScenes.map(s => ({
@@ -1258,6 +1452,12 @@ document.addEventListener('DOMContentLoaded', () => {
             updateScenePreviews(msg.payload); // Sync to main list
         } else if (msg.action === 'LOG_ENTRY') {
             appendLog(msg.payload.level, msg.payload.args);
+        } else if (msg.action === 'FLOW_CREDIT_ESTIMATE') {
+            if (creditEstimateInput && msg.payload?.text) {
+                creditEstimateInput.value = msg.payload.text;
+            }
+        } else if (msg.action === 'SHOW_STARTUP_HELP') {
+            showStartupHelp();
         }
     });
 
@@ -1280,16 +1480,33 @@ document.addEventListener('DOMContentLoaded', () => {
                 item.classList.remove('active-scene');
             }
 
-            // 2. Update Video Preview
+            // 2. Update Result Preview
             const resultDiv = item.querySelector('.scene-result-video');
             const videoEl = resultDiv?.querySelector('video');
+            let imageEl = resultDiv?.querySelector('.scene-result-image');
 
             if (seg.videoUrl && seg.status === 'done' && resultDiv && videoEl) {
                 // Only update if source changed to avoid flickering
                 if (videoEl.src !== seg.videoUrl) {
                     videoEl.src = seg.videoUrl;
+                    videoEl.style.display = 'block';
+                    if (imageEl) imageEl.style.display = 'none';
                     resultDiv.style.display = 'block';
                 }
+            } else if (seg.imageUrl && seg.status === 'done' && resultDiv) {
+                if (!imageEl) {
+                    imageEl = document.createElement('img');
+                    imageEl.className = 'scene-result-image';
+                    imageEl.style.width = '100%';
+                    imageEl.style.borderRadius = '4px';
+                    imageEl.style.border = '1px solid #444';
+                    if (videoEl) videoEl.insertAdjacentElement('afterend', imageEl);
+                    else resultDiv.prepend(imageEl);
+                }
+                if (imageEl.src !== seg.imageUrl) imageEl.src = seg.imageUrl;
+                imageEl.style.display = 'block';
+                if (videoEl) videoEl.style.display = 'none';
+                resultDiv.style.display = 'block';
             } else if (resultDiv) {
                 // resultDiv.style.display = 'none'; // Keep optional
             }
@@ -1299,7 +1516,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const regenBtn = item.querySelector('.header-regen-btn');
 
             if (downBtn) {
-                if (seg.videoUrl && seg.status === 'done') {
+                if ((seg.videoUrl || seg.imageUrl) && seg.status === 'done') {
                     downBtn.style.display = 'flex';
                     downBtn.onclick = (e) => {
                         e.stopPropagation();
@@ -1338,7 +1555,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } else if (resultDiv) {
                 // Keep visible if it WAS done, unless reset.
-                if (!seg.videoUrl) {
+                if (!seg.videoUrl && !seg.imageUrl) {
                     resultDiv.style.display = 'none';
                 }
             }
@@ -1353,7 +1570,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // 2. Update Start Button Text (Main Tab)
         if (state.isRunning) {
-            startBtn.innerText = 'Pause Loop';
+            startBtn.innerText = 'พักคิว';
             startBtn.style.background = '#e6a800'; // Orange/Yellow
             startBtn.style.color = '#000';
 
@@ -1366,13 +1583,13 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             // Paused or Finished?
             if (state.currentSegmentIndex === -1) {
-                startBtn.innerText = 'Start Loop';
+                startBtn.innerText = 'เริ่ม';
                 startBtn.style.background = 'var(--primary)';
                 startBtn.style.color = '#fff';
 
                 runStatusText.innerText = 'Idle';
             } else {
-                startBtn.innerText = 'Resume Loop (Apply Edits)';
+                startBtn.innerText = 'ทำต่อพร้อมอัปเดต';
                 startBtn.style.background = 'var(--success)'; // Green
                 startBtn.style.color = '#fff';
 
@@ -1403,6 +1620,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
                     <span style="font-size:11px; font-weight:bold; color:${statusColor}">Scene ${i + 1} • ${seg.status.toUpperCase()}</span>
                 </div>
+                ${seg.phase ? `<div style="font-size:10px; color:var(--text-dim); margin-bottom:4px;">${seg.phase}</div>` : ''}
                 <div style="font-size:11px; color:#ccc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${seg.prompt}</div>
             `;
 
@@ -1417,8 +1635,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
                         </svg>
                     </button>
-                    ${seg.videoUrl ? `
-                    <button class="dl-btn" data-index="${i}" title="Download video"
+                    ${(seg.videoUrl || seg.imageUrl) ? `
+                    <button class="dl-btn" data-index="${i}" title="Download result"
                         style="background:transparent; border:none; padding:4px; cursor:pointer; color:#888; transition:color 0.2s;">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>

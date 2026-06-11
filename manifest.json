@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Grok Imagine Loop",
+  "name": "Google Flow Automation Loop",
   "version": "1.6.6",
-  "description": "Automate generating a sequence of videos using Grok's Imagine tool. Includes Auto-extraction, upscaling, and downloading support.",
+  "description": "Automate generating a sequence of videos using Google Labs Flow. Includes auto-extraction, upscaling, and downloading support.",
   "permissions": [
     "activeTab",
     "storage",
@@ -13,16 +13,12 @@
     "tabs"
   ],
   "host_permissions": [
-    "https://x.com/*",
-    "https://twitter.com/*",
-    "https://grok.com/*",
-    "https://*.grok.com/*",
-    "https://assets.grok.com/*",
-    "https://imagine-public.x.ai/*",
-    "https://assets.grokusercontent.com/*"
+    "https://labs.google/*",
+    "https://flow.google/*",
+    "https://*.google.com/*"
   ],
   "action": {
-    "default_title": "Open Grok Loop",
+    "default_title": "Open Flow Loop",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
@@ -35,9 +31,9 @@
   "content_scripts": [
     {
       "matches": [
-        "https://x.com/*",
-        "https://twitter.com/*",
-        "https://grok.com/*"
+        "https://labs.google/fx/*",
+        "https://flow.google/*",
+        "https://*.google.com/fx/*"
       ],
       "js": [
         "content/content.js"

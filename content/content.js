@@ -1,4 +1,4 @@
-// Prevent duplicate injection
+﻿// Prevent duplicate injection
 if (window.GrokLoopInjected) {
     console.log('Grok Imagine Loop content script already loaded. Skipping re-initialization.');
 } else {
@@ -16,7 +16,7 @@ if (window.GrokLoopInjected) {
     // --- Multi-Language Support ---
     const TRANSLATIONS = {
         send: [
-            'send', 'post', 'submit', // English
+            'send', 'post', 'submit', 'สร้าง', 'arrow_forward', 'arrowforward', 'create', 'generate', // English, Thai & generic
             'enviar', 'publicar', // Spanish, Portuguese
             'envoyer', 'publier', // French
             'absenden', 'senden', 'veröffentlichen', // German
@@ -48,7 +48,7 @@ if (window.GrokLoopInjected) {
             'відправити', 'опублікувати' // Ukrainian
         ],
         makeVideo: [
-            'make video', 'generate', 'create video', // English
+            'make video', 'generate', 'create video', 'สร้าง', 'สร้างวิดีโอ', // English & Thai
             'crear video', 'generar', // Spanish
             'créer une vidéo', 'générer', // French
             'video erstellen', 'generieren', // German
@@ -78,7 +78,7 @@ if (window.GrokLoopInjected) {
             'створити відео' // Ukrainian
         ],
         upload: [
-            'add photos', 'add image', 'upload', // English
+            'add photos', 'add image', 'upload', 'เพิ่มสื่อ', 'อัปโหลดสื่อ', 'add media', // English & Thai
             'añadir', 'subir', // Spanish
             'ajouter', 'importer', // French
             'hochladen', 'hinzufügen', // German
@@ -97,7 +97,7 @@ if (window.GrokLoopInjected) {
             'nahrát', 'přidat', // Czech
             'feltöltés', 'hozzáadás', // Hungarian
             'تحميل', 'إضافة', // Arabic
-            'بارگذاری', 'افزودن', // Persian
+            'بارگذاری', 'افزودน', // Persian
             'mag-upload', 'magdagdag', // Filipino
             '업로드', '추가', // Korean
             'upload', 'jode', // Hindi
@@ -139,7 +139,7 @@ if (window.GrokLoopInjected) {
             'відтворити', 'спробувати ще раз' // Ukrainian
         ],
         remove: [
-            'remove', 'delete', 'close', // English
+            'remove', 'delete', 'close', 'ลบ', // English & Thai
             'eliminar', 'quitar', 'cerrar', // Spanish
             'supprimer', 'fermer', // French
             'entfernen', 'schließen', // German
@@ -170,7 +170,7 @@ if (window.GrokLoopInjected) {
             'видалити', 'закрити' // Ukrainian
         ],
         moderation: [
-            'content moderated', 'try a different idea', // English
+            'content moderated', 'try a different idea', 'เนื้อหาต้องห้าม', 'ละเมิดนโยบาย', // English & Thai
             'contenido moderado', // Spanish
             'contenu modéré', // French
             'moderiert', // German
@@ -232,7 +232,7 @@ if (window.GrokLoopInjected) {
         edit: ['edit', 'change', 'modify', 'editar', 'modifier', 'bearbeiten', '编辑', '編集', 'изменить', 'düzenle', 'ubah', 'bewerken', 'modifica', 'edytuj', 'editează', 'redigera', 'chỉnh sửa', 'upravit', 'szerkesztés', 'تعديل', 'ویرایش', 'i-edit', '편집', 'badle', 'sompadon', 'badla', 'thiruthu', 'marpp', 'redahuvat'],
         skip: ['skip', 'pass', 'saltar', 'passer', 'überspringen', '跳过', 'スキップ', 'пропустить', 'pular', 'atla', 'lewati', 'overslaan', 'salta', 'pomiń', 'sari', 'hoppa över', 'bỏ qua', 'přeskočit', 'kihagyás', 'تخطي', 'رد شدن', 'laktawan', '건너뛰기', 'chode', 'bad din', 'soda', 'thavir', 'vadul', 'пропустити'],
         rateLimit: [
-            'rate limit reached', 'upgrade to unlock more', 'limit exceeded', 'too many requests', // English
+            'rate limit reached', 'upgrade to unlock more', 'limit exceeded', 'too many requests', 'กิจกรรมที่ผิดปกติ', 'ผิดปกติ', 'forbidden', '403', // English, Thai & generic
             'límite de velocidad', 'límite alcanzado', 'demasiadas peticiones', // Spanish
             'limite de débit', 'limite atteinte', 'trop de requêtes', // French
             'ratenlimit erreicht', 'limit überschritten', // German
@@ -251,11 +251,10 @@ if (window.GrokLoopInjected) {
     // --- Selectors ---
     const SELECTORS = {
         textArea: 'textarea, div[contenteditable="true"], div[role="textbox"]',
-        // New Grok UI (Feb 2026) uses specific role-based textbox paragraphs
+        // New Grok and Google Flow UI uses specific role-based textbox paragraphs
         promptInput: 'div[role="textbox"] p, paragraph[role="presentation"], div[role="textbox"]',
-        // Note: Specific button selectors now handled dynamically via TRANSLATIONS
-        uploadButton: 'button[aria-label], button[title], button svg rect',
-        sendButton: 'button[type="submit"], button[aria-label]',
+        uploadButton: 'button[aria-label], button[title], button svg rect, button',
+        sendButton: 'button[type="submit"], button[aria-label], button',
         grokUpload: 'button[aria-label]',
         imagineMode: 'button' // Dynamic search used in sendPromptToGrok
     };
@@ -271,23 +270,13 @@ if (window.GrokLoopInjected) {
             strictMode: false, // Default disabled (Legacy Button-First)
             showDashboard: false, // Default disabled per user request
             showDebugLogs: true, // Default enabled per user request
-            skipOnModeration: false
+            skipOnModeration: false,
+            outputMode: 'video',
+            aspectRatio: '16:9',
+            generationCount: 2
         }
     };
 
-    // ... (lines 28-316 unchanged) ...
-
-    // COPY OF REST OF FILE TO ENSURE CONTEXT (I must include everything I am not changing if I span a large block, but replace_file_content works on chunks).
-    // I will target specific functions instead of the whole file to be safe.
-
-    // This tool call is modifying STATE (above) and will modify DASHBOARD and SENDPROMPTTOGROK below.
-    // Since I cannot modify multiple non-contiguous blocks, I have to assume the above 'state' change requires a separate call or I must include the intervening code.
-    // The intervening code is lines 28-321 (300 lines). That's too much to copy-paste blindly.
-    // I will switch to `multi_replace_file_content` if possible? No, sticking to `replace_file_content`.
-    // I will do the STATE update first, then the Logic/UI update.
-
-    // Actually, I'll update the State INIT and Dashboard/Logic in one go if I can find a way, but they are far apart.
-    // I'll update STATE first.
 
 
     // Load saved config immediately for logging/persistence
@@ -382,49 +371,123 @@ if (window.GrokLoopInjected) {
     }
 
     // --- Anti-Bot Helper Functions ---
-    // --- Anti-Bot Helper Functions ---
-    // Renamed/Refactored for speed per user request ("Copy and Paste")
-    async function insertTextFast(element, text) {
+    async function dispatchTypingEvents(element, type, data, key = data) {
+        const keyboardInit = {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            key: key || '',
+            code: key === '\n' ? 'Enter' : '',
+            inputType: type,
+            data
+        };
+
+        element.dispatchEvent(new KeyboardEvent('keydown', keyboardInit));
+        try {
+            element.dispatchEvent(new InputEvent('beforeinput', {
+                bubbles: true,
+                cancelable: true,
+                composed: true,
+                inputType: type,
+                data
+            }));
+        } catch (e) { }
+    }
+
+    async function finishTypingEvents(element, type, data, key = data) {
+        try {
+            element.dispatchEvent(new InputEvent('input', {
+                bubbles: true,
+                cancelable: false,
+                composed: true,
+                inputType: type,
+                data
+            }));
+        } catch (e) {
+            element.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+        }
+
+        element.dispatchEvent(new KeyboardEvent('keyup', {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            key: key || '',
+            code: key === '\n' ? 'Enter' : ''
+        }));
+    }
+
+    async function typeTextLikeHuman(element, text) {
+        const delayFor = (char) => {
+            if (char === '\n') return 60 + Math.random() * 45;
+            if (/[,.!?;:]/.test(char)) return 35 + Math.random() * 35;
+            return 12 + Math.random() * 18;
+        };
+
         element.focus();
 
-        // Clear and Replace Strategy
         if (element.tagName === 'TEXTAREA' || element.tagName === 'INPUT') {
-            element.value = '';
-        } else if (element.isContentEditable) {
-            // 1. Explicitly select all contents using Range API (fixes React/Slate edge cases where execCommand 'selectAll' fails)
-            const selection = window.getSelection();
-            const range = document.createRange();
-            range.selectNodeContents(element);
-            selection.removeAllRanges();
-            selection.addRange(range);
+            const descriptor = element.tagName === 'TEXTAREA'
+                ? Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')
+                : Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
 
-            // 2. Immediately overwrite the selection with the new text using insertText
-            // This is identical to a human pressing Cmd+A then Cmd+V
-            document.execCommand('insertText', false, text);
-        }
+            if (descriptor?.set) descriptor.set.call(element, '');
+            else element.value = '';
+            element.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
 
-        await new Promise(r => setTimeout(r, 50));
-
-        // For Textarea/Input (ContentEditable is already handled above)
-        if (element.tagName !== 'DIV' || !element.isContentEditable) {
-            // For Textarea/Input, we need to be careful with React state
-            const descriptor = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value") ||
-                Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value");
-
-            if (descriptor && descriptor.set) {
-                descriptor.set.call(element, text);
-            } else {
-                element.value = text;
+            for (const char of text) {
+                const current = element.value || '';
+                await dispatchTypingEvents(element, char === '\n' ? 'insertLineBreak' : 'insertText', char, char === '\n' ? 'Enter' : char);
+                if (descriptor?.set) descriptor.set.call(element, current + char);
+                else element.value = current + char;
+                await finishTypingEvents(element, char === '\n' ? 'insertLineBreak' : 'insertText', char, char === '\n' ? 'Enter' : char);
+                await new Promise(r => setTimeout(r, delayFor(char)));
             }
-            element.dispatchEvent(new Event('input', { bubbles: true }));
-            element.dispatchEvent(new Event('change', { bubbles: true }));
+
+            element.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+            return;
         }
 
-        await new Promise(r => setTimeout(r, 100)); // Short settle time
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        await dispatchTypingEvents(element, 'deleteContentBackward', null, 'Backspace');
+        document.execCommand('delete', false, null);
+        await finishTypingEvents(element, 'deleteContentBackward', null, 'Backspace');
+
+        for (const char of text) {
+            const inputType = char === '\n' ? 'insertLineBreak' : 'insertText';
+            const key = char === '\n' ? 'Enter' : char;
+            await dispatchTypingEvents(element, inputType, char, key);
+            document.execCommand('insertText', false, char);
+            await finishTypingEvents(element, inputType, char, key);
+            await new Promise(r => setTimeout(r, delayFor(char)));
+        }
+
+        element.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+    }
+
+    async function insertTextFast(element, text) {
+        if (element && element.closest && element.matches('p, span')) {
+            const textbox = element.closest('div[role="textbox"], [contenteditable="true"]');
+            if (textbox) element = textbox;
+        }
+
+        console.log('Typing prompt with simulated keystrokes...');
+        await typeTextLikeHuman(element, text);
+        await new Promise(r => setTimeout(r, 250));
     }
 
     async function simulateClick(element) {
         if (!element) return;
+
+        try {
+            element.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+        } catch (e) {
+            element.scrollIntoView({ block: 'center', inline: 'center' });
+        }
+        await new Promise(r => setTimeout(r, 100));
 
         const mouseOpts = { bubbles: true, cancelable: true, view: window };
         const pointerOpts = { bubbles: true, cancelable: true, view: window, pointerId: 1, isPrimary: true, button: 0 };
@@ -448,6 +511,361 @@ if (window.GrokLoopInjected) {
         element.dispatchEvent(new MouseEvent('mouseup', mouseOpts));
         try { element.dispatchEvent(new PointerEvent('pointerup', pointerOpts)); } catch (e) { }
         element.click();
+    }
+
+    async function flowStepDelay(reason = 'flow step', minMs = 1000, maxMs = 3000) {
+        const delay = minMs + Math.random() * (maxMs - minMs);
+        console.log(`[Flow] Waiting ${(delay / 1000).toFixed(1)}s after ${reason}...`);
+        await new Promise(r => setTimeout(r, delay));
+    }
+
+    async function setAutomationZoom(zoomFactor = 0.5) {
+        try {
+            const response = await chrome.runtime.sendMessage({
+                action: 'SET_TAB_ZOOM',
+                payload: { zoomFactor }
+            });
+
+            if (response?.success) {
+                console.log(`[Flow] Page zoom set to ${Math.round(zoomFactor * 100)}% for automation stability.`);
+            } else {
+                console.warn('[Flow] Page zoom request was not applied:', response?.error || 'unknown error');
+            }
+        } catch (err) {
+            console.warn('[Flow] Page zoom request failed:', err?.message || err);
+        }
+    }
+
+    function isEnabledButton(button) {
+        if (!button) return false;
+        const ariaDisabled = button.getAttribute('aria-disabled');
+        const dataDisabled = button.getAttribute('data-disabled');
+        return !button.disabled &&
+            ariaDisabled !== 'true' &&
+            dataDisabled !== 'true' &&
+            !button.classList.contains('disabled');
+    }
+
+    function getEditableText(element) {
+        if (!element) return '';
+        if (typeof element.value === 'string') return element.value.trim();
+        return (element.innerText || element.textContent || '').trim();
+    }
+
+    function getButtonSearchLabel(button) {
+        if (!button) return '';
+        const iconText = Array.from(button.querySelectorAll('.material-icons, .material-symbols, .google-symbols, svg title, i, span'))
+            .map(el => el.textContent || '')
+            .join(' ');
+
+        return [
+            button.textContent,
+            button.innerText,
+            button.ariaLabel,
+            button.title,
+            button.getAttribute('aria-label'),
+            button.getAttribute('data-testid'),
+            button.getAttribute('type'),
+            iconText,
+            button.innerHTML
+        ].filter(Boolean).join(' ').trim().toLowerCase();
+    }
+
+    function isLikelyFlowSubmitButton(button) {
+        if (!button || !isVisibleElement(button)) return false;
+        if (button.closest('nav') || button.closest('aside') || button.closest('[role="navigation"]')) return false;
+
+        const label = getButtonSearchLabel(button);
+        if (label.includes('agent') || label.includes('add_2') || label.includes('เพิ่มสื่อ')) return false;
+        if (label.includes('close') || label.includes('settings') || label.includes('tune') || label.includes('filter_list')) return false;
+
+        const hasSubmitIcon = label.includes('arrow_forward') ||
+            label.includes('arrowforward') ||
+            label.includes('send') ||
+            label.includes('chevron_right');
+        const hasSubmitText = label.includes('สร้าง') || label.includes('generate') || label.includes('create');
+
+        return hasSubmitIcon || hasSubmitText;
+    }
+
+    function findGoogleFlowSubmitButton(inputArea) {
+        const exactSelector = '#__next > div.sc-c7ee1759-1.jhwuTJ > div.sc-7175135e-1.dIpEew > div > div > div > div > div.sc-26b30722-1.kZzgCz > div.sc-26b30722-10.eTAJIl > button.sc-e8425ea6-0.hOBPaw.sc-d3791a4f-0.sc-d3791a4f-4.sc-26b30722-5.ewGlDn.famhRe.jDvIwb';
+        const exactButton = document.querySelector(exactSelector);
+        if (exactButton && isVisibleElement(exactButton)) return exactButton;
+
+        const componentButtons = Array.from(document.querySelectorAll('button.sc-26b30722-5, [class*="sc-26b30722-10"] button'))
+            .filter(button => isVisibleElement(button) && !button.closest('nav') && !button.closest('aside'));
+        const componentButton = componentButtons.reverse().find(button => {
+            const label = getButtonSearchLabel(button);
+            return !label.includes('agent') &&
+                !label.includes('add_2') &&
+                !label.includes('เพิ่มสื่อ') &&
+                !label.includes('settings') &&
+                !label.includes('tune') &&
+                !label.includes('close');
+        });
+        if (componentButton) return componentButton;
+
+        const semanticButton = Array.from(document.querySelectorAll('button')).find(isLikelyFlowSubmitButton);
+        if (semanticButton) return semanticButton;
+
+        const promptShell = inputArea?.closest?.('[class*="sc-26b30722"], form, [role="dialog"]');
+        if (!promptShell) return null;
+
+        const localButtons = Array.from(promptShell.querySelectorAll('button'))
+            .filter(button => isVisibleElement(button) && !button.closest('nav') && !button.closest('aside'));
+
+        return localButtons.reverse().find(button => {
+            const label = getButtonSearchLabel(button);
+            return !label.includes('agent') &&
+                !label.includes('add_2') &&
+                !label.includes('เพิ่มสื่อ') &&
+                !label.includes('settings') &&
+                !label.includes('tune') &&
+                !label.includes('close');
+        }) || null;
+    }
+
+    function getElementLabel(element) {
+        return (element?.innerText || element?.textContent || element?.ariaLabel || element?.title || '').trim();
+    }
+
+    function getElementSearchText(element) {
+        return [
+            element?.innerText,
+            element?.textContent,
+            element?.ariaLabel,
+            element?.title,
+            element?.getAttribute?.('aria-label'),
+            element?.getAttribute?.('aria-haspopup'),
+            element?.getAttribute?.('data-state')
+        ].filter(Boolean).join(' ').trim();
+    }
+
+    function isVisibleElement(element) {
+        if (!element) return false;
+        const style = window.getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
+    }
+
+    function isGoogleFlowPage() {
+        return location.hostname.includes('labs.google') || location.hostname.includes('flow.google') || location.pathname.includes('/fx/');
+    }
+
+    function findFlowAgentButton() {
+        if (!isGoogleFlowPage()) return null;
+
+        const buttons = Array.from(document.querySelectorAll('button')).filter(isVisibleElement);
+        return buttons.find(button => {
+            const label = getElementLabel(button).replace(/\s+/g, ' ').trim().toLowerCase();
+            return label === 'agent' &&
+                !button.closest('[role="menu"]') &&
+                !button.closest('nav') &&
+                !button.closest('aside');
+        }) || null;
+    }
+
+    function isFlowAgentEnabled(button) {
+        if (!button) return false;
+
+        const pressed = button.getAttribute('aria-pressed');
+        if (pressed === 'true') return true;
+        if (pressed === 'false') return false;
+
+        const selected = button.getAttribute('aria-selected');
+        if (selected === 'true') return true;
+        if (selected === 'false') return false;
+
+        const stateAttr = (button.getAttribute('data-state') || button.getAttribute('aria-checked') || '').toLowerCase();
+        return stateAttr === 'on' || stateAttr === 'checked' || stateAttr === 'true';
+    }
+
+    async function ensureFlowAgentDisabled() {
+        if (!isGoogleFlowPage()) return;
+
+        const agentButton = findFlowAgentButton();
+        if (!agentButton) {
+            console.warn('[Flow] Agent button not found. Continuing without Agent-mode guard.');
+            return;
+        }
+
+        if (!isFlowAgentEnabled(agentButton)) {
+            console.log('[Flow] Agent mode is off.');
+            return;
+        }
+
+        console.warn('[Flow] Agent mode is enabled. Turning it off before generation...');
+        await simulateClick(agentButton);
+        await new Promise(r => setTimeout(r, 650));
+
+        const refreshedButton = findFlowAgentButton();
+        if (isFlowAgentEnabled(refreshedButton)) {
+            throw new Error('Flow Agent mode is still enabled. Please turn Agent off before running automation.');
+        }
+
+        console.log('[Flow] Agent mode is off.');
+    }
+
+    async function openFlowGenerationPanel() {
+        if (!isGoogleFlowPage()) return null;
+
+        const isPanelOpen = () => Array.from(document.querySelectorAll('[role="menu"]')).find(menu => {
+            const text = getElementLabel(menu).toLowerCase();
+            return isVisibleElement(menu) && (text.includes('รูปภาพ') || text.includes('วิดีโอ') || text.includes('image') || text.includes('video'));
+        });
+
+        let panel = isPanelOpen();
+        if (panel) return panel;
+
+        const buttons = Array.from(document.querySelectorAll('button')).filter(isVisibleElement);
+        const settingsButton = buttons.find(button => {
+            const label = getElementSearchText(button).toLowerCase();
+            const hasFlowSettingsText = label.includes('crop_') ||
+                label.includes('x2') ||
+                label.includes('x3') ||
+                label.includes('x4') ||
+                label.includes('nano banana') ||
+                label.includes('omni flash') ||
+                label.includes('veo') ||
+                label.includes('วิดีโอ') ||
+                label.includes('video');
+
+            return button.getAttribute('aria-haspopup') === 'menu' &&
+                hasFlowSettingsText &&
+                !label.includes('สร้าง') &&
+                !label.includes('เพิ่มสื่อ') &&
+                !label.includes('more_vert') &&
+                !label.includes('filter_list') &&
+                !button.closest('nav') &&
+                !button.closest('aside');
+        });
+
+        if (!settingsButton) {
+            console.warn('[Flow] Generation settings button not found. Skipping Flow panel configuration.');
+            return null;
+        }
+        await simulateClick(settingsButton);
+        await new Promise(r => setTimeout(r, 500));
+
+        panel = isPanelOpen();
+        if (!panel) {
+            console.warn('[Flow] Generation settings menu did not open. Continuing with current Flow settings.');
+            return null;
+        }
+        return panel;
+    }
+
+    async function clickFlowOption(panel, options, role = 'tab') {
+        const wanted = Array.isArray(options) ? options : [options];
+        const normalized = wanted.map(v => String(v).toLowerCase());
+        const selector = role === 'menuitem'
+            ? '[role="menuitem"], button, [role="option"]'
+            : '[role="tab"], button';
+        if (!panel) return false;
+        const candidates = Array.from(panel.querySelectorAll(selector)).filter(isVisibleElement);
+        const match = candidates.find(el => {
+            const label = getElementLabel(el).toLowerCase();
+            return normalized.some(value => label === value || label.includes(value));
+        });
+
+        if (!match) return false;
+        if (match.getAttribute('aria-selected') === 'true') return true;
+        await simulateClick(match);
+        await flowStepDelay(`selecting "${getElementLabel(match)}"`);
+        return true;
+    }
+
+    async function selectFlowModel(modelName) {
+        if (!modelName) return true;
+
+        let panel = await openFlowGenerationPanel();
+        if (!panel) {
+            console.warn('[Flow] Cannot open Flow panel for model selection. Leaving current model unchanged.');
+            return false;
+        }
+        const modelButtons = Array.from(panel.querySelectorAll('button')).filter(button => {
+            const label = getElementLabel(button);
+            return isVisibleElement(button) && label.includes('arrow_drop_down');
+        });
+        const modelButton = modelButtons.find(button => !getElementLabel(button).toLowerCase().includes('crop_')) || modelButtons[0];
+        if (!modelButton) {
+            console.warn('Flow model dropdown not found. Leaving current model unchanged.');
+            return false;
+        }
+
+        await simulateClick(modelButton);
+        await new Promise(r => setTimeout(r, 500));
+
+        const openMenus = Array.from(document.querySelectorAll('[role="menu"]')).filter(isVisibleElement);
+        const modelMenu = openMenus.find(menu => getElementLabel(menu).toLowerCase().includes(modelName.toLowerCase()));
+        if (!modelMenu) {
+            console.warn(`Flow model menu did not expose "${modelName}".`);
+            return false;
+        }
+
+        const clicked = await clickFlowOption(modelMenu, modelName, 'menuitem');
+        await new Promise(r => setTimeout(r, 500));
+        return clicked;
+    }
+
+    async function configureFlowGenerationPanel(config = {}) {
+        if (!isGoogleFlowPage()) return;
+
+        console.log('[Flow] Applying generation panel settings...', config);
+        let panel = await openFlowGenerationPanel();
+        if (!panel) {
+            console.warn('[Flow] Flow panel unavailable. Continuing with existing page settings.');
+            return;
+        }
+
+        const mediaType = config.outputMode === 'video' ? 'video' : 'image';
+        await clickFlowOption(panel, mediaType === 'video' ? ['วิดีโอ', 'video'] : ['รูปภาพ', 'image']);
+        panel = await openFlowGenerationPanel();
+        if (!panel) return;
+
+        if (mediaType === 'video') {
+            const mode = config.generationMode === 'frame' ? ['เฟรม', 'frame'] : ['ส่วนผสม', 'mix'];
+            await clickFlowOption(panel, mode);
+            panel = await openFlowGenerationPanel();
+            if (!panel) return;
+        }
+
+        if (config.aspectRatio) {
+            const ratioOk = await clickFlowOption(panel, config.aspectRatio);
+            if (!ratioOk) console.warn(`[Flow] Aspect ratio "${config.aspectRatio}" is not available in the current Flow mode.`);
+            panel = await openFlowGenerationPanel();
+            if (!panel) return;
+        }
+
+        const batch = `${config.generationCount || 2}x`;
+        const batchOk = await clickFlowOption(panel, [batch, config.generationCount === 1 ? '1x' : batch]);
+        if (!batchOk) console.warn(`[Flow] Batch "${batch}" is not available.`);
+        panel = await openFlowGenerationPanel();
+        if (!panel) return;
+
+        await selectFlowModel(config.flowModel);
+        panel = await openFlowGenerationPanel();
+        if (!panel) return;
+
+        if (mediaType === 'video' && config.flowDuration) {
+            const durationOk = await clickFlowOption(panel, config.flowDuration);
+            if (!durationOk) console.warn(`[Flow] Duration "${config.flowDuration}" is not available for the current model/mode.`);
+            panel = await openFlowGenerationPanel();
+            if (!panel) return;
+        }
+
+        const creditText = Array.from(panel.querySelectorAll('a, span'))
+            .map(el => getElementLabel(el))
+            .find(text => /เครดิต|credit/i.test(text) && text.length < 40);
+
+        if (creditText) {
+            console.log(`[Flow] Credit estimate: ${creditText}`);
+            chrome.runtime.sendMessage({ action: 'FLOW_CREDIT_ESTIMATE', payload: { text: creditText } }).catch(() => {});
+        }
+
+        document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape', code: 'Escape' }));
+        await flowStepDelay('closing generation settings');
     }
 
     async function simulateEnterKey(element) {
@@ -529,24 +947,33 @@ if (window.GrokLoopInjected) {
     async function uploadImageToGrok(input) {
         let fileInput = document.querySelector('input[type="file"]');
 
-        // Note: The "Gentle Back" logic previously here was moved to processSegment() 
-        // to ensure it triggers even when no image is being uploaded.
-
         if (!fileInput) {
+            const buttons = Array.from(document.querySelectorAll('button'));
+            const uploadTrigger = buttons.find(b => {
+                const label = (b.textContent || b.ariaLabel || b.title || '').toLowerCase();
+                const hasAdd = label.includes('เพิ่มสื่อ') || label.includes('สร้าง') || label.includes('add') || label.includes('media') || label.includes('upload');
+                return hasAdd && !b.closest('nav') && !b.closest('aside');
+            });
 
-            if (!fileInput) {
-                const buttons = Array.from(document.querySelectorAll('button'));
-                const uploadTrigger = buttons.find(b => {
-                    const label = (b.ariaLabel || b.title || '').toLowerCase();
-                    return label.includes('upload') || label.includes('image') || label.includes('photo') || label.includes('add');
+            if (uploadTrigger) {
+                console.log('Clicking upload trigger to reveal input...');
+                await simulateClick(uploadTrigger);
+                await new Promise(r => setTimeout(r, 1000));
+                
+                // Look for "อัปโหลดสื่อ" or "Upload media" inside menu/popups
+                const menuItems = Array.from(document.querySelectorAll('button, [role="menuitem"], [role="option"]'));
+                const uploadItem = menuItems.find(item => {
+                    const text = (item.textContent || item.ariaLabel || '').toLowerCase();
+                    return text.includes('อัปโหลด') || text.includes('upload') || text.includes('media');
                 });
 
-                if (uploadTrigger) {
-                    console.log('Clicking upload trigger to reveal input...');
-                    await simulateClick(uploadTrigger);
-                    await new Promise(r => setTimeout(r, 500));
-                    fileInput = document.querySelector('input[type="file"]');
+                if (uploadItem) {
+                    console.log('Clicking upload item inside menu...');
+                    await simulateClick(uploadItem);
+                    await new Promise(r => setTimeout(r, 1000));
                 }
+
+                fileInput = document.querySelector('input[type="file"]');
             }
         }
 
@@ -555,7 +982,7 @@ if (window.GrokLoopInjected) {
             if (hiddenInput) fileInput = hiddenInput;
         }
 
-        if (!fileInput) throw new Error('File input not found. Please ensure you are on the main Compose screen.');
+        if (!fileInput) throw new Error('File input not found. Please ensure the media menu is open.');
 
         let blob = input;
         if (typeof input === 'string') blob = dataURItoBlob(input);
@@ -568,7 +995,7 @@ if (window.GrokLoopInjected) {
 
         fileInput.dispatchEvent(new Event('change', { bubbles: true }));
         fileInput.dispatchEvent(new Event('input', { bubbles: true }));
-        await new Promise(r => setTimeout(r, 2000));
+        await new Promise(r => setTimeout(r, 3000));
     }
 
     async function sendPromptToGrok(text) {
@@ -582,26 +1009,32 @@ if (window.GrokLoopInjected) {
         for (let attempt = 0; attempt < maxRetries; attempt++) {
             console.log(`Searching for input area (${attempt + 1}/${maxRetries})...`);
 
-            // 0. Ensure Imagine Mode is active (Feb 2026 UI)
-            const imagineBtn = Array.from(document.querySelectorAll('button')).find(b => {
-                // EXTREMELY IMPORTANT: Do not click the main Grok "Imagine" app icon in the sidebar nav
-                if (b.closest('nav') || b.closest('aside') || b.closest('[role="navigation"]')) return false;
+            // 0. Ensure Imagine Mode is active (Feb 2026 UI) - Skip on Google domains
+            if (!location.host.includes('google')) {
+                const imagineBtn = Array.from(document.querySelectorAll('button')).find(b => {
+                    // EXTREMELY IMPORTANT: Do not click the main Grok "Imagine" app icon in the sidebar nav
+                    if (b.closest('nav') || b.closest('aside') || b.closest('[role="navigation"]')) return false;
 
-                const text = (b.innerText || b.textContent || b.ariaLabel || b.title || '').toLowerCase();
-                // Match translations for "Imagine", "Video", "Vídeo" etc.
-                return TRANSLATIONS.imagineMode.some(k => text.includes(k));
-            });
-            if (imagineBtn && !imagineBtn.classList.contains('active') && !imagineBtn.getAttribute('aria-selected')) {
-                // Heuristic to avoid clicking the wrong "Video" button. The mode toggle is usually a small button or a dropdown.
-                // We'll trust the selector.
-                console.log('Activating Imagine/Video mode...');
-                await simulateClick(imagineBtn);
-                await new Promise(r => setTimeout(r, 1000));
+                    const text = (b.innerText || b.textContent || b.ariaLabel || b.title || '').toLowerCase();
+                    // Match translations for "Imagine", "Video", "Vídeo" etc.
+                    return TRANSLATIONS.imagineMode.some(k => text.includes(k));
+                });
+                if (imagineBtn && !imagineBtn.classList.contains('active') && !imagineBtn.getAttribute('aria-selected')) {
+                    console.log('Activating Imagine/Video mode...');
+                    await simulateClick(imagineBtn);
+                    await new Promise(r => setTimeout(r, 1000));
+                }
             }
 
-            // 1. Precise selectors (Updated for Feb 2026)
-            inputArea = document.querySelector(SELECTORS.promptInput) ||
+            // 1. Precise selectors (Updated for Feb 2026 and Google Flow)
+            const slatePlaceholder = document.querySelector('[data-slate-placeholder="true"]');
+            const slateTextbox = slatePlaceholder?.closest('[role="textbox"], [contenteditable="true"]');
+
+            inputArea = slateTextbox ||
                 document.querySelector('div[contenteditable="true"][role="textbox"]') ||
+                document.querySelector('div[role="textbox"]') ||
+                document.querySelector('[data-slate-editor="true"]') ||
+                document.querySelector(SELECTORS.promptInput) ||
                 document.querySelector('textarea[placeholder*="customize"]') ||
                 document.querySelector('input[placeholder*="customize"]');
 
@@ -617,7 +1050,7 @@ if (window.GrokLoopInjected) {
             // 2a. Strict Check
             inputArea = visibleCandidates.find(el => {
                 const placeholder = (el.placeholder || el.getAttribute('aria-placeholder') || el.innerText || '').toLowerCase();
-                return placeholder.includes('video') || placeholder.includes('vídeo') || placeholder.includes('customize') || placeholder.includes('prompt') || placeholder.includes('imagin');
+                return placeholder.includes('video') || placeholder.includes('vídeo') || placeholder.includes('customize') || placeholder.includes('prompt') || placeholder.includes('imagin') || placeholder.includes('สร้าง');
             });
 
             // 2b. Fallback
@@ -648,7 +1081,7 @@ if (window.GrokLoopInjected) {
         console.log('Inserting text (Fast Method)...');
         await insertTextFast(inputArea, text);
 
-        await new Promise(r => setTimeout(r, 500)); // Reduced post-type delay
+        await flowStepDelay('typing prompt', 1000, 2000);
 
         // --- SUBMISSION LOGIC ---
 
@@ -681,14 +1114,64 @@ if (window.GrokLoopInjected) {
 
         let sendBtn = null;
 
+        if (isGoogleFlowPage()) {
+            console.log('Google Flow: submitting via Enter key first...');
+            const beforeEnterText = getEditableText(inputArea);
+            await flowStepDelay('before Enter submit');
+            await simulateEnterKey(inputArea);
+            await flowStepDelay('Enter submit');
+
+            const buttonAfterEnter = findGoogleFlowSubmitButton(inputArea);
+            const afterEnterText = getEditableText(inputArea);
+            console.log('Google Flow Enter result:', {
+                inputConnected: inputArea.isConnected,
+                beforeTextLength: beforeEnterText.length,
+                afterTextLength: afterEnterText.length,
+                submitButtonFound: !!buttonAfterEnter,
+                submitButtonEnabled: buttonAfterEnter ? isEnabledButton(buttonAfterEnter) : null
+            });
+
+            if (!inputArea.isConnected ||
+                afterEnterText === '' ||
+                (beforeEnterText && afterEnterText !== beforeEnterText)) {
+                console.log('Google Flow Enter submission appears accepted.');
+                return;
+            }
+
+            console.warn('Google Flow Enter submission did not change the compose state. Falling back to button click...');
+
+            for (let i = 0; i < 20; i++) {
+                sendBtn = findGoogleFlowSubmitButton(inputArea);
+                if (sendBtn) {
+                    if (!isEnabledButton(sendBtn)) {
+                        console.log('Google Flow submit button found but not enabled yet.');
+                        await flowStepDelay('submit button enable wait');
+                        continue;
+                    }
+
+                    console.log('Found Google Flow submit button. Waiting before click...');
+                    await flowStepDelay('submit button becoming enabled');
+                    await simulateClick(sendBtn);
+                    await flowStepDelay('submit click');
+                    return;
+                }
+                await flowStepDelay('submit button wait');
+            }
+
+            console.warn('Google Flow submit button not enabled after waiting. Falling back to Enter key...');
+            await flowStepDelay('Enter fallback');
+            await simulateEnterKey(inputArea);
+            return;
+        }
+
         for (let i = 0; i < 20; i++) {
-            // Revert to global search to catch floating footers, but EXCLUDE Nav/Sidebar
             const buttons = Array.from(document.querySelectorAll('button'));
             sendBtn = buttons.find(b => {
-                // EXCLUSION: Ignore buttons in Sidebar/Nav
                 if (b.closest('nav') || b.closest('aside') || b.closest('[role="navigation"]')) return false;
 
-                const label = (b.textContent || b.ariaLabel || b.title || '').trim().toLowerCase();
+                const svgTitle = b.querySelector('svg title')?.textContent || '';
+                const iconText = b.querySelector('.material-icons, .material-symbols')?.textContent || '';
+                const label = (b.textContent + ' ' + b.ariaLabel + ' ' + b.title + ' ' + svgTitle + ' ' + iconText).trim().toLowerCase();
 
                 // Multi-Language Match
                 const isSend = TRANSLATIONS.send.some(k => label === k || label.includes(k));
@@ -794,14 +1277,24 @@ if (window.GrokLoopInjected) {
         }
     }
 
-    async function waitForVideoResponse() {
-        // Snapshot existing video URLs to ignore them
-        const existingVideos = new Set(
+    function snapshotVideoSources() {
+        return new Set(
             Array.from(document.querySelectorAll('video'))
                 .map(v => v.src)
                 .filter(s => s)
         );
+    }
 
+    function snapshotImageSources() {
+        return new Set(
+            Array.from(document.querySelectorAll('img'))
+                .map(img => img.currentSrc || img.src)
+                .filter(Boolean)
+        );
+    }
+
+    async function waitForVideoResponse(existingVideos = snapshotVideoSources()) {
+        // Snapshot existing video URLs to ignore them
         console.log('Waiting for new video... Existing:', existingVideos);
 
         return new Promise((resolve, reject) => {
@@ -821,7 +1314,7 @@ if (window.GrokLoopInjected) {
 
                 for (let v of videos) {
                     if (v.src && !existingVideos.has(v.src)) {
-                        if (v.src.startsWith('blob:') || v.src.includes('video.twimg.com') || v.src.includes('grok.com')) {
+                        if (v.src.startsWith('blob:') || v.src.includes('video.twimg.com') || v.src.includes('grok.com') || v.src.includes('google') || v.src.includes('googleusercontent')) {
                             console.log('New video detected:', v.src);
                             cleanup();
                             await new Promise(r => setTimeout(r, 2000));
@@ -832,7 +1325,6 @@ if (window.GrokLoopInjected) {
                 }
 
                 // Check for Content Moderation / Rate Limit via BROAD Text Scan
-                // (More robust than finding specific elements which might change classes)
                 const bodyText = document.body.innerText.toLowerCase();
 
                 // Multi-Language Rate Limit Check
@@ -845,13 +1337,10 @@ if (window.GrokLoopInjected) {
 
                 // Multi-Language Moderation Check
                 if (TRANSLATIONS.moderation.some(k => bodyText.includes(k))) {
-                    // Verify it's not just in the prompt textarea
-                    // Find the element containing this text to be sure it's an alert/toast
                     const hints = Array.from(document.querySelectorAll('div, span, p')).filter(el =>
                         el.innerText && TRANSLATIONS.moderation.some(k => el.innerText.toLowerCase().includes(k)) && el.offsetParent !== null
                     );
 
-                    // If we found a visible element with this text, likely the toast
                     if (hints.length > 0) {
                         console.warn('Content Moderation Detected (Text Scan)!');
                         cleanup();
@@ -861,21 +1350,15 @@ if (window.GrokLoopInjected) {
                 }
 
                 // Check for "Broken Eye" Generation Failure icon
-                // The broken eye icon usually indicates a silent generation failure or error states
                 const svgs = Array.from(document.querySelectorAll('svg'));
                 const hasBrokenEye = svgs.some(svg => {
-                    // Ignore small UI buttons (like an 'X' or cancel) which might accidentally match the path heuristic
                     const rect = svg.getBoundingClientRect();
                     if (rect.width < 40 || rect.height < 40) return false;
 
-                    // Check if the SVG or its paths contain attributes typical of the slashed eye icon
-                    // We look for 'd' paths that represent a slash (often long diagonal coordinates)
                     const paths = Array.from(svg.querySelectorAll('path')).map(p => p.getAttribute('d') || '');
 
-                    // The slashed eye icon typically has a path for the slash: e.g. M3 3l18 18 or similar diagonal
-                    // and paths for the eye. We check for a general heuristic:
                     const hasSlashPath = paths.some(d => d.includes('M2 2l20 20') || d.includes('m2 2 20 20') || d.includes('M3 3l18 18') || d.includes('m3 3 18 18') || d.includes('L22 22') || d.includes('l18 18'));
-                    const isPotentiallyEye = paths.some(d => d.includes('A') || d.includes('a') || d.includes('c') || d.includes('C')); // Curves for the eye
+                    const isPotentiallyEye = paths.some(d => d.includes('A') || d.includes('a') || d.includes('c') || d.includes('C'));
 
                     return hasSlashPath && isPotentiallyEye && svg.offsetParent !== null;
                 });
@@ -895,6 +1378,73 @@ if (window.GrokLoopInjected) {
                 cleanup();
                 console.error('Timeout waiting for video. Current videos:', Array.from(document.querySelectorAll('video')).map(v => v.src));
                 reject(new Error('Timeout waiting for video generation'));
+            }, timeoutMs);
+        });
+    }
+
+    async function waitForImageResponse(existingImages = snapshotImageSources()) {
+        console.log('Waiting for new image... Existing image count:', existingImages.size);
+
+        return new Promise((resolve, reject) => {
+            const timeoutMs = state.config && state.config.timeout ? state.config.timeout : 120000;
+            let resolved = false;
+
+            const cleanup = () => {
+                resolved = true;
+                observer.disconnect();
+                clearInterval(poller);
+                clearTimeout(failTimer);
+            };
+
+            const isLikelyGeneratedImage = (img) => {
+                const src = img.currentSrc || img.src || '';
+                if (!src || existingImages.has(src)) return false;
+                if (src.startsWith('data:')) return false;
+                if (src.includes('profile') || src.includes('avatar')) return false;
+
+                const rect = img.getBoundingClientRect();
+                if (rect.width < 120 || rect.height < 120) return false;
+                if (!isVisibleElement(img)) return false;
+
+                return src.startsWith('blob:') ||
+                    src.includes('googleusercontent') ||
+                    src.includes('labs.google') ||
+                    src.includes('usercontent') ||
+                    src.startsWith('https://');
+            };
+
+            const check = () => {
+                if (resolved) return;
+
+                const images = Array.from(document.querySelectorAll('img'));
+                const generated = images.find(isLikelyGeneratedImage);
+                if (generated) {
+                    const src = generated.currentSrc || generated.src;
+                    console.log('New image detected:', src);
+                    cleanup();
+                    resolve(src);
+                    return;
+                }
+
+                const bodyText = document.body.innerText.toLowerCase();
+                if (TRANSLATIONS.rateLimit.some(k => bodyText.includes(k))) {
+                    cleanup();
+                    reject(new Error('Rate Limit Reached'));
+                    return;
+                }
+
+                if (TRANSLATIONS.moderation.some(k => bodyText.includes(k))) {
+                    cleanup();
+                    reject(new Error('Content Moderated'));
+                }
+            };
+
+            const observer = new MutationObserver(check);
+            observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+            const poller = setInterval(check, 1000);
+            const failTimer = setTimeout(() => {
+                cleanup();
+                reject(new Error('Timeout waiting for image generation'));
             }, timeoutMs);
         });
     }
@@ -1243,13 +1793,12 @@ if (window.GrokLoopInjected) {
 
             this.root = createEl('div', '');
             this.root.id = 'grok-loop-dashboard';
+            this.isDismissed = false;
             this.render();
 
             const append = () => {
                 document.body.appendChild(this.root);
                 console.log('Dashboard appended to body.');
-                this.root.style.border = '5px solid yellow';
-                setTimeout(() => this.root.style.border = '1px solid rgba(255,255,255,0.2)', 2000);
             };
 
             if (document.body) {
@@ -1274,6 +1823,7 @@ if (window.GrokLoopInjected) {
 
         setVisibility(visible) {
             if (this.root) {
+                this.isDismissed = !visible;
                 this.root.style.display = visible ? '' : 'none';
             }
         }
@@ -1286,7 +1836,7 @@ if (window.GrokLoopInjected) {
             header.style.display = 'flex';
             header.style.justifyContent = 'space-between';
             header.style.alignItems = 'center';
-            header.appendChild(createEl('h3', '', 'Grok Loop'));
+            header.appendChild(createEl('h3', '', 'Flow Loop'));
 
             // Drag Logic (Simplified for readability in replace)
             let isDragging = false;
@@ -1340,6 +1890,20 @@ if (window.GrokLoopInjected) {
                 }
             };
             controls.appendChild(collapseBtn);
+
+            const closeBtn = createEl('button', 'icon-btn close-btn', '×');
+            closeBtn.title = 'Close Dashboard';
+            closeBtn.onclick = () => {
+                this.isDismissed = true;
+                this.root.style.display = 'none';
+                chrome.storage.local.get(['grokLoopConfig'], (res) => {
+                    const cfg = res.grokLoopConfig || {};
+                    cfg.showDashboard = false;
+                    chrome.storage.local.set({ 'grokLoopConfig': cfg });
+                });
+            };
+            controls.appendChild(closeBtn);
+
             header.appendChild(controls);
             this.root.appendChild(header);
 
@@ -1425,13 +1989,18 @@ if (window.GrokLoopInjected) {
                     const card = createEl('div', `segment-card ${seg.status} ${index === state.currentSegmentIndex ? 'active' : ''}`);
 
                     const info = createEl('div', 'segment-info');
-                    info.textContent = `Segment ${index + 1} • ${seg.status.toUpperCase()}`;
+                    info.textContent = `Segment ${index + 1} • ${seg.status.toUpperCase()}${seg.phase ? ` · ${seg.phase}` : ''}`;
                     card.appendChild(info);
 
                     const prompt = createEl('div', 'segment-prompt', seg.prompt);
                     card.appendChild(prompt);
 
-                    if (seg.inputImage || seg.videoUrl) {
+                    if (seg.errorMessage) {
+                        const errorDetail = createEl('div', 'segment-error-detail', seg.errorMessage);
+                        card.appendChild(errorDetail);
+                    }
+
+                    if (seg.inputImage || seg.videoUrl || seg.imageUrl) {
                         const mediaContainer = createEl('div', 'segment-media');
                         if (seg.videoUrl) {
                             const video = createEl('video', 'preview-video');
@@ -1439,14 +2008,20 @@ if (window.GrokLoopInjected) {
                             video.controls = true;
                             video.muted = true;
                             mediaContainer.appendChild(video);
+                        } else if (seg.imageUrl) {
+                            const image = createEl('img', 'preview-image');
+                            image.src = seg.imageUrl;
+                            image.style.width = '100%';
+                            image.style.borderRadius = '4px';
+                            mediaContainer.appendChild(image);
                         }
                         card.appendChild(mediaContainer);
                     }
 
                     const actions = createEl('div', 'segment-actions');
-                    if (seg.videoUrl) {
+                    if (seg.videoUrl || seg.imageUrl) {
                         const dlBtn = createEl('button', 'action-btn secondary', '⬇');
-                        dlBtn.title = 'Download Video';
+                        dlBtn.title = 'Download Result';
                         dlBtn.style.fontSize = '14px';
                         dlBtn.style.padding = '2px 6px';
                         dlBtn.onclick = () => window.LoopManager.downloadSegment(index);
@@ -1497,6 +2072,9 @@ if (window.GrokLoopInjected) {
 
         update() {
             this.render();
+            if (this.isDismissed || state.config.showDashboard === false) {
+                this.root.style.display = 'none';
+            }
             // Broadcast state to Popup
             try {
                 chrome.runtime.sendMessage({
@@ -1507,7 +2085,10 @@ if (window.GrokLoopInjected) {
                         segments: state.segments.map(s => ({
                             prompt: s.prompt,
                             status: s.status,
-                            videoUrl: s.videoUrl
+                            phase: s.phase,
+                            errorMessage: s.errorMessage,
+                            videoUrl: s.videoUrl,
+                            imageUrl: s.imageUrl
                         }))
                     }
                 }).catch(() => {
@@ -1530,6 +2111,8 @@ if (window.GrokLoopInjected) {
             console.log('LoopManager starting...', payload);
             if (state.isRunning) return;
 
+            await setAutomationZoom(0.5);
+
             // Fetch images from storage since they are no longer in payload due to 64MiB limit
             let storedScenes = [];
             let storedGlobalImageUrl = null;
@@ -1549,6 +2132,7 @@ if (window.GrokLoopInjected) {
                 ...state.config, // Preserve existing (like storage loaded debug flags)
                 timeout: (payload.timeout || 30) * 1000,
                 maxDelay: payload.maxDelay || 15,
+                retryLimit: payload.retryLimit !== undefined ? payload.retryLimit : 2,
                 upscale: payload.upscale,
                 autoDownload: payload.autoDownload,
                 autoSkip: payload.autoSkip,
@@ -1557,6 +2141,12 @@ if (window.GrokLoopInjected) {
                 showDebugLogs: payload.showDebugLogs !== undefined ? payload.showDebugLogs : state.config.showDebugLogs,
                 showDashboard: payload.showDashboard !== undefined ? payload.showDashboard : state.config.showDashboard,
                 moderationRetryLimit: payload.moderationRetryLimit || 2,
+                outputMode: payload.outputMode || 'video',
+                generationMode: payload.generationMode || 'mix',
+                aspectRatio: payload.aspectRatio || '16:9',
+                generationCount: payload.generationCount || 2,
+                flowModel: payload.flowModel || '',
+                flowDuration: payload.flowDuration || '',
                 initialImage: payload.hasInitialImage && storedGlobalImageUrl ? dataURItoBlob(storedGlobalImageUrl) : (payload.initialImage ? dataURItoBlob(payload.initialImage) : null)
             };
 
@@ -1571,6 +2161,8 @@ if (window.GrokLoopInjected) {
                     prompt: s.prompt,
                     inputImage: imgDataUrl ? dataURItoBlob(imgDataUrl) : null,
                     videoUrl: null,
+                    imageUrl: null,
+                    phase: null,
                     status: 'pending'
                 };
             }) : payload.prompts.map((p, i) => ({ // Fallback for legacy calls
@@ -1578,6 +2170,8 @@ if (window.GrokLoopInjected) {
                 prompt: p,
                 inputImage: null,
                 videoUrl: null,
+                imageUrl: null,
+                phase: null,
                 status: 'pending'
             }));
 
@@ -1632,6 +2226,7 @@ if (window.GrokLoopInjected) {
                 id: s.id,
                 prompt: s.prompt,
                 videoUrl: s.videoUrl,
+                imageUrl: s.imageUrl,
                 status: s.status,
                 inputImage: null
             }));
@@ -1696,6 +2291,7 @@ if (window.GrokLoopInjected) {
                                 prompt: updatedScene.prompt,
                                 inputImage: imgDataUrl ? (typeof imgDataUrl === 'string' && imgDataUrl.startsWith('data:') ? dataURItoBlob(imgDataUrl) : imgDataUrl) : null,
                                 videoUrl: null,
+                                imageUrl: null,
                                 status: 'pending'
                             };
                             state.segments.push(newSeg);
@@ -1726,6 +2322,7 @@ if (window.GrokLoopInjected) {
                             state.segments.forEach(s => {
                                 s.status = 'pending';
                                 s.videoUrl = null;
+                                s.imageUrl = null;
                                 s.inputImage = null; // Clear generated images? Optional. 
                                 // Probably safer to NOT clear inputImage if it was custom.
                                 // But if it was extracted, maybe we should? 
@@ -1856,9 +2453,322 @@ if (window.GrokLoopInjected) {
             }
         },
 
+        setSegmentPhase(seg, phase) {
+            seg.phase = phase;
+            console.log(`[Segment ${seg.id + 1}] ${phase}`);
+            this.dashboard.update();
+        },
+
+        hasConfiguredImageInput(seg, index) {
+            const isFirst = index === 0;
+            return !!seg.inputImage ||
+                !!(state.config.reuseInitialImage && state.config.initialImage) ||
+                !!(isFirst && state.config.initialImage);
+        },
+
+        getPipelineType(seg, index) {
+            const outputMode = state.config.outputMode === 'image' ? 'image' : 'video';
+            const hasImageInput = this.hasConfiguredImageInput(seg, index);
+
+            if (outputMode === 'image') {
+                return hasImageInput ? 'image-to-image' : 'text-to-image';
+            }
+
+            return hasImageInput || index > 0 ? 'image-to-video' : 'text-to-video';
+        },
+
+        async ensureMainComposeView() {
+            // If we are on an individual post from a previous segment, exit to the main compose view.
+            if (!window.location.pathname.includes('/post/')) return;
+
+            console.log('Currently in Post View. Navigating back to main compose screen...');
+            window.history.back();
+            await new Promise(r => setTimeout(r, 2000));
+
+            if (!window.location.pathname.includes('/post/')) return;
+
+            console.log('Still in Post View. Attempting UI fallback click...');
+            const buttons = Array.from(document.querySelectorAll('button'));
+            const closeButton = buttons.find(b => {
+                const label = (b.ariaLabel || b.title || '').toLowerCase();
+                return label.includes('back') || TRANSLATIONS.remove.some(k => label.includes(k));
+            });
+
+            if (closeButton) {
+                closeButton.click();
+                await new Promise(r => setTimeout(r, 1500));
+            }
+        },
+
+        async prepareFlowForSegment() {
+            await this.ensureMainComposeView();
+            await clearInputAttachments();
+            await flowStepDelay('clearing input state');
+            await ensureFlowAgentDisabled();
+            await flowStepDelay('checking Agent mode');
+            await configureFlowGenerationPanel(state.config);
+            await flowStepDelay('applying generation settings');
+        },
+
+        async ensureVideoChainInput(index) {
+            const seg = state.segments[index];
+            if (seg.inputImage || index === 0 || state.config.reuseInitialImage) return;
+
+            const prevSeg = state.segments[index - 1];
+            if (!prevSeg?.videoUrl) {
+                throw new Error(`Previous segment ${index} has no output video to chain from.`);
+            }
+
+            console.log(`Extracting last frame from Segment ${index} (Late Extract)...`);
+            const extractedBlob = await extractLastFrame(prevSeg.videoUrl);
+            seg.inputImage = extractedBlob;
+            blobToBase64(extractedBlob).then(b64 => {
+                chrome.storage.local.get(['grokLoopExtractedFrames'], (res) => {
+                    const frames = res.grokLoopExtractedFrames || {};
+                    frames[index] = b64;
+                    chrome.storage.local.set({ grokLoopExtractedFrames: frames });
+                });
+            });
+        },
+
+        resolveImageInput(seg, index, { allowVideoFallback = false } = {}) {
+            const isFirst = index === 0;
+            const reuseImage = state.config.reuseInitialImage;
+            let imageToUpload = seg.inputImage;
+
+            if (!imageToUpload) {
+                if (reuseImage && state.config.initialImage) {
+                    imageToUpload = state.config.initialImage;
+                    console.log('[Debug-Image] Selected: Global initial image (Reuse ON)');
+                } else if (isFirst && state.config.initialImage) {
+                    imageToUpload = state.config.initialImage;
+                    console.log('[Debug-Image] Selected: Global initial image (First Segment)');
+                } else if (allowVideoFallback && index > 0 && state.lastGeneratedImage) {
+                    imageToUpload = state.lastGeneratedImage;
+                    console.log('[Debug-Image] Selected: Last generated frame (Video fallback, Index > 0)');
+                } else {
+                    console.log(`[Debug-Image] Selected: NULL. (Index: ${index}, LastGen: ${!!state.lastGeneratedImage}, ConfigInit: ${!!state.config.initialImage})`);
+                }
+            } else {
+                console.log('[Debug-Image] Selected: Pre-defined input image (Custom or Extracted)');
+            }
+
+            return imageToUpload;
+        },
+
+        async uploadPipelineImage(imageToUpload, index) {
+            if (!imageToUpload) {
+                console.log('No input image found for this segment. Proceeding text-only (or starting fresh)...');
+                await flowStepDelay('text-only setup');
+                return;
+            }
+
+            console.log(`Uploading input image for Segment ${index + 1}...`);
+            const base64 = await blobToBase64(imageToUpload);
+            await uploadImageToGrok(base64);
+            await this.waitForVideoInputState();
+            await flowStepDelay('uploading input image');
+        },
+
+        buildFinalPrompt(seg) {
+            let finalPrompt = seg.prompt || '';
+            if (state.config.globalPrompt && state.config.globalPrompt.trim().length > 0) {
+                const suffix = state.config.globalPrompt.trim();
+                finalPrompt = finalPrompt ? `${finalPrompt} ${suffix}` : suffix;
+                console.log(`Applied Global Suffix: "${suffix}" -> Final: "${finalPrompt}"`);
+            }
+            return finalPrompt;
+        },
+
+        async submitPromptAndCapture(finalPrompt, index) {
+            console.log(`Sending prompt for Segment ${index + 1}...`);
+            await flowStepDelay('preparing to submit prompt');
+            const existingVideosBeforeSubmit = snapshotVideoSources();
+            const existingImagesBeforeSubmit = snapshotImageSources();
+            await sendPromptToGrok(finalPrompt);
+            return { existingVideosBeforeSubmit, existingImagesBeforeSubmit };
+        },
+
+        async waitForImagePipelineResult(existingImagesBeforeSubmit) {
+            return waitForImageResponse(existingImagesBeforeSubmit);
+        },
+
+        async waitForVideoPipelineResult(existingVideosBeforeSubmit) {
+            let videoUrl = await waitForVideoResponse(existingVideosBeforeSubmit);
+
+            const abVideoUrl = await handleABTest();
+            if (abVideoUrl) videoUrl = abVideoUrl;
+
+            if (state.config.upscale) {
+                try {
+                    console.log('Upscaling requested. Looking for Upscale button...');
+                    const upscaledUrl = await upscaleVideo();
+                    if (upscaledUrl) {
+                        console.log('Upscale successful. Replacing video URL.');
+                        videoUrl = upscaledUrl;
+                    }
+                } catch (upscaleErr) {
+                    console.warn('Upscaling failed (skipping, using original):', upscaleErr);
+                }
+            }
+
+            return videoUrl;
+        },
+
+        async runTextToImagePipeline(seg, index) {
+            console.log(`[Pipeline] text-to-image for Segment ${index + 1}`);
+            this.setSegmentPhase(seg, 'preparing Flow');
+            await this.prepareFlowForSegment();
+            this.setSegmentPhase(seg, 'text-only setup');
+            await this.uploadPipelineImage(null, index);
+            const finalPrompt = this.buildFinalPrompt(seg);
+            this.setSegmentPhase(seg, 'submitting prompt');
+            const { existingImagesBeforeSubmit } = await this.submitPromptAndCapture(finalPrompt, index);
+            this.setSegmentPhase(seg, 'waiting for image result');
+            return { imageUrl: await this.waitForImagePipelineResult(existingImagesBeforeSubmit), videoUrl: null };
+        },
+
+        async runImageToImagePipeline(seg, index) {
+            console.log(`[Pipeline] image-to-image for Segment ${index + 1}`);
+            this.setSegmentPhase(seg, 'preparing Flow');
+            await this.prepareFlowForSegment();
+            this.setSegmentPhase(seg, 'resolving input image');
+            const imageToUpload = this.resolveImageInput(seg, index);
+            this.setSegmentPhase(seg, 'uploading input image');
+            await this.uploadPipelineImage(imageToUpload, index);
+            const finalPrompt = this.buildFinalPrompt(seg);
+            this.setSegmentPhase(seg, 'submitting prompt');
+            const { existingImagesBeforeSubmit } = await this.submitPromptAndCapture(finalPrompt, index);
+            this.setSegmentPhase(seg, 'waiting for image result');
+            return { imageUrl: await this.waitForImagePipelineResult(existingImagesBeforeSubmit), videoUrl: null };
+        },
+
+        async runTextToVideoPipeline(seg, index) {
+            console.log(`[Pipeline] text-to-video for Segment ${index + 1}`);
+            this.setSegmentPhase(seg, 'preparing Flow');
+            await this.prepareFlowForSegment();
+            this.setSegmentPhase(seg, 'text-only setup');
+            await this.uploadPipelineImage(null, index);
+            const finalPrompt = this.buildFinalPrompt(seg);
+            this.setSegmentPhase(seg, 'submitting prompt');
+            const { existingVideosBeforeSubmit } = await this.submitPromptAndCapture(finalPrompt, index);
+            this.setSegmentPhase(seg, 'waiting for video result');
+            const videoUrl = await this.waitForVideoPipelineResult(existingVideosBeforeSubmit);
+            this.setSegmentPhase(seg, 'preparing next frame');
+            await this.proactivelyPrepareNextVideoFrame(videoUrl, index);
+            return { videoUrl, imageUrl: null };
+        },
+
+        async runImageToVideoPipeline(seg, index) {
+            console.log(`[Pipeline] image-to-video for Segment ${index + 1}`);
+            this.setSegmentPhase(seg, 'preparing Flow');
+            await this.prepareFlowForSegment();
+            this.setSegmentPhase(seg, 'resolving video input frame');
+            await this.ensureVideoChainInput(index);
+            const imageToUpload = this.resolveImageInput(seg, index, { allowVideoFallback: true });
+            this.setSegmentPhase(seg, 'uploading input image');
+            await this.uploadPipelineImage(imageToUpload, index);
+            const finalPrompt = this.buildFinalPrompt(seg);
+            this.setSegmentPhase(seg, 'submitting prompt');
+            const { existingVideosBeforeSubmit } = await this.submitPromptAndCapture(finalPrompt, index);
+            this.setSegmentPhase(seg, 'waiting for video result');
+            const videoUrl = await this.waitForVideoPipelineResult(existingVideosBeforeSubmit);
+            this.setSegmentPhase(seg, 'preparing next frame');
+            await this.proactivelyPrepareNextVideoFrame(videoUrl, index);
+            return { videoUrl, imageUrl: null };
+        },
+
+        async proactivelyPrepareNextVideoFrame(videoUrl, index) {
+            if (state.config.outputMode === 'image' || index + 1 >= state.segments.length || state.config.reuseInitialImage) return;
+
+            const nextSeg = state.segments[index + 1];
+
+            if (!nextSeg.inputImage) {
+                console.log(`Proactively extracting frame for Segment ${index + 2}...`);
+
+                let extraAttempts = 3;
+                let extractSuccess = false;
+
+                while (extraAttempts > 0 && !extractSuccess) {
+                    try {
+                        const nextFrame = await extractLastFrame(videoUrl);
+                        nextSeg.inputImage = nextFrame;
+                        state.lastGeneratedImage = nextFrame;
+                        blobToBase64(nextFrame).then(b64 => {
+                            chrome.storage.local.get(['grokLoopExtractedFrames'], (res) => {
+                                const frames = res.grokLoopExtractedFrames || {};
+                                frames[index + 1] = b64;
+                                chrome.storage.local.set({ grokLoopExtractedFrames: frames });
+                            });
+                        });
+                        extractSuccess = true;
+                        console.log('Proactive extraction successful.');
+                    } catch (e) {
+                        console.warn(`Proactive extraction failed (Attempts left: ${extraAttempts - 1}):`, e.message || e);
+                        extraAttempts--;
+                        if (extraAttempts > 0) {
+                            console.log('Retrying extraction in 3s...');
+                            await new Promise(r => setTimeout(r, 3000));
+                        } else {
+                            console.error('Proactive extraction failed after all retries.');
+                            if (!state.config.continueOnFailure) {
+                                throw new Error("Proactive Frame Extraction Failed. Stopping loop (Pause on Error is enabled).");
+                            }
+                        }
+                    }
+                }
+            } else {
+                console.log(`Segment ${index + 2} has a custom image. Skipping frame extraction.`);
+                try {
+                    const fallbackFrame = await extractLastFrame(videoUrl);
+                    state.lastGeneratedImage = fallbackFrame;
+                    blobToBase64(fallbackFrame).then(b64 => {
+                        chrome.storage.local.get(['grokLoopExtractedFrames'], (res) => {
+                            const frames = res.grokLoopExtractedFrames || {};
+                            frames[index + 1] = b64;
+                            chrome.storage.local.set({ grokLoopExtractedFrames: frames });
+                        });
+                    });
+                } catch (e) { }
+            }
+        },
+
+        async applySegmentOutputs(seg, index, result) {
+            seg.videoUrl = result.videoUrl || null;
+            seg.imageUrl = result.imageUrl || null;
+            seg.status = 'done';
+            seg.phase = null;
+            seg.errorMessage = null;
+
+            if (state.config.autoDownload && (seg.videoUrl || seg.imageUrl)) {
+                try {
+                    console.log(`Auto-downloading Segment ${index + 1}...`);
+                    window.LoopManager.downloadSegment(index);
+                } catch (dlErr) {
+                    console.warn('Auto-download failed:', dlErr);
+                }
+            }
+        },
+
+        async applyHumanLikeQueueDelay() {
+            if (state.config.maxDelay <= 0) return;
+
+            const minDelay = state.config.maxDelay * 0.33;
+            const randomFactor = Math.random() * 0.67;
+            const delaySec = minDelay + (randomFactor * state.config.maxDelay);
+            const delayMs = Math.floor(delaySec * 1000);
+
+            console.log(`Human-like Wait: ${Math.round(delayMs / 1000)}s (Max: ${state.config.maxDelay}s)`);
+
+            for (let t = 0; t < delayMs; t += 100) {
+                if (!state.isRunning) break;
+                await new Promise(r => setTimeout(r, 100));
+            }
+        },
+
         async processSegment(index) {
             const seg = state.segments[index];
-            const maxRetries = 2;
+            const maxRetries = Number.isFinite(Number(state.config.retryLimit)) ? Number(state.config.retryLimit) : 2;
             let modAttempts = 0; // Track moderation retries separately
 
             for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -1868,222 +2778,24 @@ if (window.GrokLoopInjected) {
                     console.log(`Processing Segment ${index + 1} (Attempt ${attempt + 1}/${maxRetries + 1})...`);
 
                     seg.status = 'working';
+                    seg.phase = `starting attempt ${attempt + 1}/${maxRetries + 1}`;
+                    seg.errorMessage = null;
                     this.dashboard.update();
 
-                    // --- 0. Ensure Main Dashboard (Escape Post View) ---
-                    // Crucial fix: If we are on an individual post from a previous segment,
-                    // we MUST exit to the main gallery/compose view before doing ANYTHING.
-                    if (window.location.pathname.includes('/post/')) {
-                        console.log('Currently in Post View. Navigating back to main compose screen...');
-                        window.history.back();
-                        await new Promise(r => setTimeout(r, 2000));
+                    const pipelineType = this.getPipelineType(seg, index);
+                    const pipelineMap = {
+                        'text-to-image': this.runTextToImagePipeline,
+                        'text-to-video': this.runTextToVideoPipeline,
+                        'image-to-image': this.runImageToImagePipeline,
+                        'image-to-video': this.runImageToVideoPipeline
+                    };
 
-                        // Fallback click on close/back button if history.back didn't work immediately
-                        if (window.location.pathname.includes('/post/')) {
-                            console.log('Still in Post View. Attempting UI fallback click...');
-                            const buttons = Array.from(document.querySelectorAll('button'));
-                            const closeButton = buttons.find(b => {
-                                const label = (b.ariaLabel || b.title || '').toLowerCase();
-                                return label.includes('back') || TRANSLATIONS.remove.some(k => label.includes(k));
-                            });
+                    const pipeline = pipelineMap[pipelineType];
+                    if (!pipeline) throw new Error(`Unknown pipeline type: ${pipelineType}`);
 
-                            if (closeButton) {
-                                closeButton.click();
-                                await new Promise(r => setTimeout(r, 1500));
-                            }
-                        }
-                    }
-
-                    // 1. Clean Input State (Likely fixes "Leaked Image" bug)
-                    await clearInputAttachments();
-
-                    // 1. Input Image
-                    // 1. Input Image (Late Extraction for chaining)
-                    // Only extract if we are NOT reusing the global image
-                    if (!seg.inputImage && index > 0 && !state.config.reuseInitialImage) {
-                        const prevSeg = state.segments[index - 1];
-                        if (prevSeg.videoUrl) {
-                            console.log(`Extracting last frame from Segment ${index} (Late Extract)...`);
-                            const extractedBlob = await extractLastFrame(prevSeg.videoUrl);
-                            seg.inputImage = extractedBlob;
-                            blobToBase64(extractedBlob).then(b64 => {
-                                chrome.storage.local.get(['grokLoopExtractedFrames'], (res) => {
-                                    const frames = res.grokLoopExtractedFrames || {};
-                                    frames[index] = b64;
-                                    chrome.storage.local.set({ grokLoopExtractedFrames: frames });
-                                });
-                            });
-                        } else {
-                            throw new Error(`Previous segment ${index} has no output video to chain from.`);
-                        }
-                    }
-
-                    // 1. Upload/Prepare Image
-                    const isFirst = (index === 0);
-                    const reuseImage = state.config.reuseInitialImage;
-
-                    // Determine which image to use
-                    // Priority: 
-                    // 1. Custom Image for this segment (User Uploaded)
-                    // 2. Extracted Frame (Loop Mode) - implicitly stored in seg.inputImage by previous step
-                    // 3. Global Initial Image (If Reuse is ON, or if First Segment)
-
-                    let imageToUpload = seg.inputImage;
-
-                    // Fallbacks
-                    if (!imageToUpload) {
-                        if (reuseImage && state.config.initialImage) { // Only use initial image if reuse is ON and it exists
-                            imageToUpload = state.config.initialImage;
-                            console.log('[Debug-Image] Selected: Global initial image (Reuse ON)');
-                        } else if (isFirst && state.config.initialImage) { // If first segment and initial image exists
-                            imageToUpload = state.config.initialImage;
-                            console.log('[Debug-Image] Selected: Global initial image (First Segment)');
-                        } else {
-                            // Loop Mode fallback (if extraction failed or wasn't set)
-                            // FIX: Only use fallback for subsequent scenes (index > 0). 
-                            // Scene 1 should NOT inherit a stale lastGeneratedImage unless explicitly configured (reuseInitialImage handled above).
-                            if (index > 0 && state.lastGeneratedImage) {
-                                console.log('[Debug-Image] Selected: Last generated frame (Fallback, Index > 0)');
-                                imageToUpload = state.lastGeneratedImage;
-                            } else {
-                                console.log(`[Debug-Image] Selected: NULL. (Index: ${index}, LastGen: ${!!state.lastGeneratedImage}, ConfigInit: ${!!state.config.initialImage})`);
-                            }
-                        }
-                    } else {
-                        console.log('[Debug-Image] Selected: Pre-defined input image (Custom or Extracted)');
-                    }
-
-                    if (imageToUpload) {
-                        console.log(`Uploading input image for Segment ${index + 1}...`);
-                        const base64 = await blobToBase64(imageToUpload);
-                        await uploadImageToGrok(base64);
-                        await this.waitForVideoInputState();
-                    } else {
-                        console.log('No input image found for this segment. Proceeding text-only (or starting fresh)...');
-                    }
-
-                    // 2. Prompt
-                    let finalPrompt = seg.prompt || '';
-                    if (state.config.globalPrompt && state.config.globalPrompt.trim().length > 0) {
-                        const suffix = state.config.globalPrompt.trim();
-                        // Append with a space if prompt is not empty
-                        finalPrompt = finalPrompt ? `${finalPrompt} ${suffix}` : suffix;
-                        console.log(`Applied Global Suffix: "${suffix}" -> Final: "${finalPrompt}"`);
-                    }
-
-                    console.log(`Sending prompt for Segment ${index + 1}...`);
-                    await sendPromptToGrok(finalPrompt);
-
-                    // 3. Status
-                    let videoUrl = await waitForVideoResponse();
-
-                    // --- A/B Test Handling ---
-                    const abVideoUrl = await handleABTest();
-                    if (abVideoUrl) {
-                        videoUrl = abVideoUrl;
-                    }
-
-                    // --- Upscaling (Optional) ---
-                    if (state.config.upscale) {
-                        try {
-                            console.log('Upscaling requested. Looking for Upscale button...');
-                            const upscaledUrl = await upscaleVideo();
-                            if (upscaledUrl) {
-                                console.log('Upscale successful. Replacing video URL.');
-                                videoUrl = upscaledUrl;
-                            }
-                        } catch (upscaleErr) {
-                            console.warn('Upscaling failed (skipping, using original):', upscaleErr);
-                        }
-                    }
-
-                    seg.videoUrl = videoUrl;
-                    seg.status = 'done';
-
-                    // --- Auto-Download (Optional) ---
-                    if (state.config.autoDownload && videoUrl) {
-                        try {
-                            console.log(`Auto-downloading Segment ${index + 1}...`);
-                            // Add a small delay to ensure internal state handles it
-                            window.LoopManager.downloadSegment(index);
-                        } catch (dlErr) {
-                            console.warn('Auto-download failed:', dlErr);
-                        }
-                    }
-
-                    // Proactive Extraction (Only if NOT reusing initial image)
-                    if (index + 1 < state.segments.length && !state.config.reuseInitialImage) {
-                        const nextSeg = state.segments[index + 1];
-
-                        // IMPORTANT: Do NOT overwrite if user provided a custom image!
-                        if (!nextSeg.inputImage) {
-                            console.log(`Proactively extracting frame for Segment ${index + 2}...`);
-
-                            // Retry Logic for Extraction
-                            let extraAttempts = 3;
-                            let extractSuccess = false;
-
-                            while (extraAttempts > 0 && !extractSuccess) {
-                                try {
-                                    const nextFrame = await extractLastFrame(videoUrl);
-                                    nextSeg.inputImage = nextFrame;
-                                    state.lastGeneratedImage = nextFrame; // Update global backup
-                                    blobToBase64(nextFrame).then(b64 => {
-                                        chrome.storage.local.get(['grokLoopExtractedFrames'], (res) => {
-                                            const frames = res.grokLoopExtractedFrames || {};
-                                            frames[index + 1] = b64;
-                                            chrome.storage.local.set({ grokLoopExtractedFrames: frames });
-                                        });
-                                    });
-                                    extractSuccess = true;
-                                    console.log('Proactive extraction successful.');
-                                } catch (e) {
-                                    console.warn(`Proactive extraction failed (Attempts left: ${extraAttempts - 1}):`, e.message || e);
-                                    extraAttempts--;
-                                    if (extraAttempts > 0) {
-                                        console.log('Retrying extraction in 3s...');
-                                        await new Promise(r => setTimeout(r, 3000));
-                                    } else {
-                                        console.error('Proactive extraction failed after all retries.');
-                                        // Respect "Pause on Error" setting
-                                        if (!state.config.continueOnFailure) {
-                                            throw new Error("Proactive Frame Extraction Failed. Stopping loop (Pause on Error is enabled).");
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            console.log(`Segment ${index + 2} has a custom image. Skipping frame extraction.`);
-                            // Still update lastGeneratedImage for backup
-                            try {
-                                const fallbackFrame = await extractLastFrame(videoUrl);
-                                state.lastGeneratedImage = fallbackFrame;
-                                blobToBase64(fallbackFrame).then(b64 => {
-                                    chrome.storage.local.get(['grokLoopExtractedFrames'], (res) => {
-                                        const frames = res.grokLoopExtractedFrames || {};
-                                        frames[index + 1] = b64;
-                                        chrome.storage.local.set({ grokLoopExtractedFrames: frames });
-                                    });
-                                });
-                            } catch (e) { }
-                        }
-                    }
-
-                    // Human-like Delay (Random 33% to 100% of Max Delay)
-                    if (state.config.maxDelay > 0) {
-                        const minDelay = state.config.maxDelay * 0.33;
-                        const randomFactor = Math.random() * 0.67; // 0 to 0.67
-                        const delaySec = minDelay + (randomFactor * state.config.maxDelay);
-                        const delayMs = Math.floor(delaySec * 1000);
-
-                        console.log(`Human-like Wait: ${Math.round(delayMs / 1000)}s (Max: ${state.config.maxDelay}s)`);
-
-                        // Breakable delay loop using 100ms chunks to allow immediate Pause/Stop
-                        for (let t = 0; t < delayMs; t += 100) {
-                            if (!state.isRunning) break;
-                            await new Promise(r => setTimeout(r, 100));
-                        }
-                    }
+                    const result = await pipeline.call(this, seg, index);
+                    await this.applySegmentOutputs(seg, index, result);
+                    await this.applyHumanLikeQueueDelay();
 
                     console.log(`Segment ${index + 1} complete.`);
                     this.dashboard.update();
@@ -2091,6 +2803,8 @@ if (window.GrokLoopInjected) {
 
                 } catch (err) {
                     console.error('Segment Error:', err);
+                    seg.errorMessage = err?.message || String(err);
+                    seg.phase = null;
 
                     // 1. Specific Handlers (Priority)
 
@@ -2117,8 +2831,8 @@ if (window.GrokLoopInjected) {
                             return;
                         }
 
-                        console.log('Retrying in 5 seconds...');
-                        await new Promise(r => setTimeout(r, 5000));
+                        console.log('Retrying in 3 seconds...');
+                        await new Promise(r => setTimeout(r, 3000));
                         continue; // Retry standard loop
                     }
 
@@ -2138,11 +2852,11 @@ if (window.GrokLoopInjected) {
                         const limit = state.config.moderationRetryLimit || 2; // Default 2
 
                         if (modAttempts <= limit) {
-                            console.warn(`Content Moderation hit (${modAttempts}/${limit}). Waiting 5s then clicking Redo...`);
+                            console.warn(`Content Moderation hit (${modAttempts}/${limit}). Waiting 3s then clicking Redo...`);
                             seg.status = `moderated (${modAttempts}/${limit})`;
                             this.dashboard.update();
 
-                            await new Promise(r => setTimeout(r, 5000));
+                            await new Promise(r => setTimeout(r, 3000));
 
                             // Try to find and click Redo/Regenerate button (Multi-Language)
                             // FIX: Exclude Dashboard buttons to prevent self-clicking
@@ -2193,10 +2907,11 @@ if (window.GrokLoopInjected) {
                     console.error(`Segment ${index + 1} failed on attempt ${attempt + 1}:`, err);
 
                     if (attempt < maxRetries) {
-                        console.log('Retrying in 5 seconds...');
-                        await new Promise(r => setTimeout(r, 5000));
+                        console.log('Retrying in 3 seconds...');
+                        await new Promise(r => setTimeout(r, 3000));
                     } else {
                         seg.status = 'error';
+                        seg.phase = null;
                         this.dashboard.update();
                         if (!state.config.continueOnFailure) {
                             state.isRunning = false;
@@ -2222,6 +2937,7 @@ if (window.GrokLoopInjected) {
 
             seg.status = 'pending';
             seg.videoUrl = null;
+            seg.imageUrl = null;
 
             if (cascade) {
                 // ...
@@ -2231,6 +2947,7 @@ if (window.GrokLoopInjected) {
                 for (let i = index + 1; i < state.segments.length; i++) {
                     state.segments[i].status = 'pending';
                     state.segments[i].videoUrl = null;
+                    state.segments[i].imageUrl = null;
                     state.segments[i].inputImage = null;
                 }
             }
@@ -2244,7 +2961,8 @@ if (window.GrokLoopInjected) {
 
         async downloadSegment(index) {
             const seg = state.segments[index];
-            if (seg.videoUrl) {
+            const mediaUrl = seg?.videoUrl || seg?.imageUrl;
+            if (mediaUrl) {
                 // Fetch the absolute latest prefix from storage right before downloading
                 // in case the user changed it in the popup while generating.
                 const stored = await chrome.storage.local.get('grokLoopConfig');
@@ -2255,13 +2973,16 @@ if (window.GrokLoopInjected) {
 
                 // If undefined or empty in storage, fallback to in-memory config prefix, or empty
                 let prefix = userPrefix || (state.config.filenamePrefix ? state.config.filenamePrefix.trim() : '');
-                const filename = `${prefix}grok_loop_segment_${index + 1}.mp4`;
+                if (prefix && !prefix.endsWith('_')) prefix = `${prefix}_`;
+                const isImage = !!seg.imageUrl && !seg.videoUrl;
+                const extension = isImage ? 'png' : 'mp4';
+                const filename = `${prefix}flow_${isImage ? 'image' : 'video'}_segment_${index + 1}.${extension}`;
 
                 // For Blob URLs, Background script downloads randomly strip filenames and use UUIDs.
                 // Doing it via an anchor tag in the content script preserves the filename perfectly.
-                if (seg.videoUrl.startsWith('blob:')) {
+                if (mediaUrl.startsWith('blob:')) {
                     const a = document.createElement('a');
-                    a.href = seg.videoUrl;
+                    a.href = mediaUrl;
                     a.download = filename;
                     document.body.appendChild(a);
                     a.click();
@@ -2271,7 +2992,7 @@ if (window.GrokLoopInjected) {
                     // Fallback to background script for standard URLs (CORS handling)
                     chrome.runtime.sendMessage({
                         action: 'DOWNLOAD_VIDEO',
-                        payload: { url: seg.videoUrl, filename: filename }
+                        payload: { url: mediaUrl, filename: filename }
                     });
                 }
             }
@@ -2315,9 +3036,19 @@ if (window.GrokLoopInjected) {
                 // Update specific keys relevant to runtime
                 if (state.config) {
                     if (newConfig.pauseOnModeration !== undefined) state.config.pauseOnModeration = newConfig.pauseOnModeration;
+                    if (newConfig.showDashboard !== undefined) {
+                        state.config.showDashboard = newConfig.showDashboard;
+                        window.LoopManager.dashboard.setVisibility(newConfig.showDashboard);
+                    }
                     if (newConfig.showDebugLogs !== undefined) state.config.showDebugLogs = newConfig.showDebugLogs;
                     if (newConfig.moderationRetryLimit !== undefined) state.config.moderationRetryLimit = newConfig.moderationRetryLimit;
                     if (newConfig.pauseAfterScene !== undefined) state.config.pauseAfterScene = newConfig.pauseAfterScene;
+                    if (newConfig.outputMode !== undefined) state.config.outputMode = newConfig.outputMode;
+                    if (newConfig.generationMode !== undefined) state.config.generationMode = newConfig.generationMode;
+                    if (newConfig.aspectRatio !== undefined) state.config.aspectRatio = newConfig.aspectRatio;
+                    if (newConfig.generationCount !== undefined) state.config.generationCount = newConfig.generationCount;
+                    if (newConfig.flowModel !== undefined) state.config.flowModel = newConfig.flowModel;
+                    if (newConfig.flowDuration !== undefined) state.config.flowDuration = newConfig.flowDuration;
                     // Other runtime configs can be synced here if needed
                 }
             }
