@@ -423,16 +423,7 @@ if (window.GrokLoopInjected) {
             return 12 + Math.random() * 18;
         };
 
-        // Determine actual element to type on for contenteditable to avoid breaking React/Lexical structure
-        let targetElement = element;
-        if (element.tagName === 'DIV' && (element.getAttribute('contenteditable') === 'true' || element.getAttribute('role') === 'textbox')) {
-            const innerP = element.querySelector('p');
-            if (innerP) {
-                targetElement = innerP;
-            }
-        }
-
-        targetElement.focus();
+        element.focus();
 
         if (element.tagName === 'TEXTAREA' || element.tagName === 'INPUT') {
             const descriptor = element.tagName === 'TEXTAREA'
@@ -458,24 +449,23 @@ if (window.GrokLoopInjected) {
 
         const selection = window.getSelection();
         const range = document.createRange();
-        range.selectNodeContents(targetElement);
+        range.selectNodeContents(element);
         selection.removeAllRanges();
         selection.addRange(range);
-        await dispatchTypingEvents(targetElement, 'deleteContentBackward', null, 'Backspace');
+        await dispatchTypingEvents(element, 'deleteContentBackward', null, 'Backspace');
         document.execCommand('delete', false, null);
-        await finishTypingEvents(targetElement, 'deleteContentBackward', null, 'Backspace');
+        await finishTypingEvents(element, 'deleteContentBackward', null, 'Backspace');
 
         for (const char of text) {
             const inputType = char === '\n' ? 'insertLineBreak' : 'insertText';
             const key = char === '\n' ? 'Enter' : char;
-            await dispatchTypingEvents(targetElement, inputType, char, key);
+            await dispatchTypingEvents(element, inputType, char, key);
             document.execCommand('insertText', false, char);
-            await finishTypingEvents(targetElement, inputType, char, key);
+            await finishTypingEvents(element, inputType, char, key);
             await new Promise(r => setTimeout(r, delayFor(char)));
         }
 
-        targetElement.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
-        element.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+        element.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
     }
 
     async function insertTextFast(element, text) {
@@ -581,6 +571,21 @@ if (window.GrokLoopInjected) {
         ].filter(Boolean).join(' ').trim().toLowerCase();
     }
 
+    function isFlowSubmitLabel(label) {
+        if (!label) return false;
+        // Must NOT be these other toolbar buttons
+        if (label.includes('add_2') || label.includes('agent') || label.includes('เพิ่มสื่อ')) return false;
+        if (label.includes('tune') || label.includes('filter_list') || label.includes('settings')) return false;
+        if (label.includes('close') || label.includes('image_search') || label.includes('upload')) return false;
+
+        const hasSubmitIcon = label.includes('arrow_forward') ||
+            label.includes('arrowforward') ||
+            label.includes('send') ||
+            label.includes('chevron_right');
+        const hasSubmitText = label.includes('สร้าง') || label.includes('generate') || label.includes('create');
+        return hasSubmitIcon && (hasSubmitText || label.length < 80);
+    }
+
     function isLikelyFlowSubmitButton(button) {
         if (!button || !isVisibleElement(button)) return false;
         if (button.closest('nav') || button.closest('aside') || button.closest('[role="navigation"]')) return false;
@@ -589,20 +594,43 @@ if (window.GrokLoopInjected) {
         if (label.includes('agent') || label.includes('add_2') || label.includes('เพิ่มสื่อ')) return false;
         if (label.includes('close') || label.includes('settings') || label.includes('tune') || label.includes('filter_list')) return false;
 
-        const hasSubmitIcon = label.includes('arrow_forward') ||
-            label.includes('arrowforward') ||
-            label.includes('send') ||
-            label.includes('chevron_right');
-        const hasSubmitText = label.includes('สร้าง') || label.includes('generate') || label.includes('create');
-
-        return hasSubmitIcon || hasSubmitText;
+        return isFlowSubmitLabel(label);
     }
 
     function findGoogleFlowSubmitButton(inputArea) {
-        const exactSelector = '#__next > div.sc-c7ee1759-1.jhwuTJ > div.sc-7175135e-1.dIpEew > div > div > div > div > div.sc-26b30722-1.kZzgCz > div.sc-26b30722-10.eTAJIl > button.sc-e8425ea6-0.hOBPaw.sc-d3791a4f-0.sc-d3791a4f-4.sc-26b30722-5.ewGlDn.famhRe.jDvIwb';
-        const exactButton = document.querySelector(exactSelector);
-        if (exactButton && isVisibleElement(exactButton)) return exactButton;
+        const buttons = Array.from(document.querySelectorAll('button'))
+            .filter(button => isVisibleElement(button) && !button.closest('nav') && !button.closest('aside'));
 
+        // Strategy 1: Look for button with arrow_forward icon (most reliable for Google Flow)
+        const arrowButton = buttons.find(button => {
+            const iconEl = button.querySelector('.material-icons, .material-symbols, [class*="material"]');
+            const iconText = iconEl ? iconEl.textContent.trim().toLowerCase() : '';
+            const accessibleName = (button.getAttribute('aria-label') || button.ariaLabel || button.title || '').toLowerCase();
+            // Must have arrow_forward icon or aria-label indicating submit
+            return (iconText === 'arrow_forward' || accessibleName.includes('arrow_forward') || accessibleName.includes('สร้าง') || accessibleName.includes('generate'));
+        });
+        if (arrowButton) {
+            console.log('[FindBtn] Found via arrow_forward icon:', arrowButton.textContent.trim().substring(0, 30));
+            return arrowButton;
+        }
+
+        // Strategy 2: Named match via accessible label
+        const namedSubmitButton = buttons.find(button => {
+            const accessibleName = [
+                button.getAttribute('aria-label'),
+                button.ariaLabel,
+                button.title,
+                button.innerText,
+                button.textContent
+            ].filter(Boolean).join(' ').trim().toLowerCase();
+            return isFlowSubmitLabel(accessibleName);
+        });
+        if (namedSubmitButton) {
+            console.log('[FindBtn] Found via named label:', namedSubmitButton.textContent.trim().substring(0, 30));
+            return namedSubmitButton;
+        }
+
+        // Strategy 3: Styled-component class selector (fallback)
         const componentButtons = Array.from(document.querySelectorAll('button.sc-26b30722-5, [class*="sc-26b30722-10"] button'))
             .filter(button => isVisibleElement(button) && !button.closest('nav') && !button.closest('aside'));
         const componentButton = componentButtons.reverse().find(button => {
@@ -614,18 +642,26 @@ if (window.GrokLoopInjected) {
                 !label.includes('tune') &&
                 !label.includes('close');
         });
-        if (componentButton) return componentButton;
+        if (componentButton) {
+            console.log('[FindBtn] Found via component class:', componentButton.textContent.trim().substring(0, 30));
+            return componentButton;
+        }
 
+        // Strategy 4: Semantic search
         const semanticButton = Array.from(document.querySelectorAll('button')).find(isLikelyFlowSubmitButton);
-        if (semanticButton) return semanticButton;
+        if (semanticButton) {
+            console.log('[FindBtn] Found via semantic search:', semanticButton.textContent.trim().substring(0, 30));
+            return semanticButton;
+        }
 
+        // Strategy 5: Last button inside prompt shell (most likely to be submit)
         const promptShell = inputArea?.closest?.('[class*="sc-26b30722"], form, [role="dialog"]');
         if (!promptShell) return null;
 
         const localButtons = Array.from(promptShell.querySelectorAll('button'))
             .filter(button => isVisibleElement(button) && !button.closest('nav') && !button.closest('aside'));
 
-        return localButtons.reverse().find(button => {
+        const localBtn = localButtons.reverse().find(button => {
             const label = getButtonSearchLabel(button);
             return !label.includes('agent') &&
                 !label.includes('add_2') &&
@@ -634,6 +670,10 @@ if (window.GrokLoopInjected) {
                 !label.includes('tune') &&
                 !label.includes('close');
         }) || null;
+
+        if (localBtn) console.log('[FindBtn] Found via local shell:', localBtn.textContent.trim().substring(0, 30));
+        else console.warn('[FindBtn] Could not find submit button with any strategy!');
+        return localBtn;
     }
 
     function getElementLabel(element) {
@@ -1125,51 +1165,88 @@ if (window.GrokLoopInjected) {
         let sendBtn = null;
 
         if (isGoogleFlowPage()) {
-            console.log('Google Flow: submitting via Enter key first...');
-            const beforeEnterText = getEditableText(inputArea);
-            await flowStepDelay('before Enter submit');
-            await simulateEnterKey(inputArea);
-            await flowStepDelay('Enter submit');
+            console.log('Google Flow: Looking for submit button directly (skipping Enter to avoid newline)...');
 
-            const buttonAfterEnter = findGoogleFlowSubmitButton(inputArea);
-            const afterEnterText = getEditableText(inputArea);
-            console.log('Google Flow Enter result:', {
-                inputConnected: inputArea.isConnected,
-                beforeTextLength: beforeEnterText.length,
-                afterTextLength: afterEnterText.length,
-                submitButtonFound: !!buttonAfterEnter,
-                submitButtonEnabled: buttonAfterEnter ? isEnabledButton(buttonAfterEnter) : null
-            });
+            // Clean up any accidental newlines that might have been added
+            const currentText = getEditableText(inputArea);
+            console.log(`[Submit] Input text length: ${currentText.length}, content preview: "${currentText.substring(0, 50)}"`);
 
-            if (!inputArea.isConnected ||
-                afterEnterText === '' ||
-                (beforeEnterText && afterEnterText !== beforeEnterText)) {
-                console.log('Google Flow Enter submission appears accepted.');
-                return;
-            }
+            // Wait briefly for UI to settle after text insertion
+            await new Promise(r => setTimeout(r, 800));
 
-            console.warn('Google Flow Enter submission did not change the compose state. Falling back to button click...');
-
-            for (let i = 0; i < 20; i++) {
+            for (let i = 0; i < 25; i++) {
                 sendBtn = findGoogleFlowSubmitButton(inputArea);
+                console.log(`[Submit] Attempt ${i + 1}/25 - button found: ${!!sendBtn}, enabled: ${sendBtn ? isEnabledButton(sendBtn) : 'N/A'}`);
+
                 if (sendBtn) {
                     if (!isEnabledButton(sendBtn)) {
-                        console.log('Google Flow submit button found but not enabled yet.');
-                        await flowStepDelay('submit button enable wait');
+                        console.log('[Submit] Button found but disabled. Waiting...');
+                        await new Promise(r => setTimeout(r, 800));
                         continue;
                     }
 
-                    console.log('Found Google Flow submit button. Waiting before click...');
-                    await flowStepDelay('submit button becoming enabled');
+                    console.log('[Submit] Found enabled Google Flow submit button! Clicking now...');
+
+                    // Strategy 1: Try React onClick handler directly
+                    try {
+                        const reactKey = Object.keys(sendBtn).find(k => k.startsWith('__reactProps$') || k.startsWith('__reactFiber$'));
+                        const propsKey = Object.keys(sendBtn).find(k => k.startsWith('__reactProps$'));
+                        if (propsKey) {
+                            const props = sendBtn[propsKey];
+                            if (props && typeof props.onClick === 'function') {
+                                console.log('[Submit] Invoking React onClick handler directly...');
+                                const syntheticClick = {
+                                    type: 'click',
+                                    target: sendBtn,
+                                    currentTarget: sendBtn,
+                                    bubbles: true,
+                                    cancelable: true,
+                                    preventDefault: () => {},
+                                    stopPropagation: () => {},
+                                    nativeEvent: new MouseEvent('click', { bubbles: true, cancelable: true })
+                                };
+                                props.onClick(syntheticClick);
+                                console.log('[Submit] React onClick invoked successfully.');
+                                await new Promise(r => setTimeout(r, 500));
+
+                                // Check if submission worked
+                                if (!inputArea.isConnected || getEditableText(inputArea).trim() === '') {
+                                    console.log('[Submit] React click worked - input cleared/detached.');
+                                    return;
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        console.warn('[Submit] React onClick invocation failed:', e);
+                    }
+
+                    // Strategy 2: Native simulateClick + element.click()
+                    console.log('[Submit] Falling back to native simulateClick...');
                     await simulateClick(sendBtn);
-                    await flowStepDelay('submit click');
+                    await new Promise(r => setTimeout(r, 300));
+
+                    // Strategy 3: Direct .click() if still connected
+                    if (document.contains(sendBtn) && isEnabledButton(sendBtn)) {
+                        console.log('[Submit] Button still active after simulateClick - calling .click() directly...');
+                        sendBtn.click();
+                        await new Promise(r => setTimeout(r, 300));
+                    }
+
+                    // Check result
+                    if (!inputArea.isConnected || getEditableText(inputArea).trim() === '') {
+                        console.log('[Submit] Submission successful - input cleared/detached.');
+                    } else {
+                        console.warn('[Submit] Input still has content after click. Submit may have failed.');
+                    }
                     return;
                 }
-                await flowStepDelay('submit button wait');
+
+                // Button not found yet - short wait and retry
+                await new Promise(r => setTimeout(r, 600));
             }
 
-            console.warn('Google Flow submit button not enabled after waiting. Falling back to Enter key...');
-            await flowStepDelay('Enter fallback');
+            // Final fallback: try Enter key
+            console.warn('[Submit] Button not found after 25 attempts. Trying Enter key as last resort...');
             await simulateEnterKey(inputArea);
             return;
         }
