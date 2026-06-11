@@ -3012,9 +3012,33 @@ if (window.GrokLoopInjected) {
         },
 
         async regenerateSegment(index, newPrompt) {
-            if (state.isRunning) { alert("Please Pause first."); return; }
+            if (state.isRunning) {
+                alert('⚠️ กรุณากด Pause ก่อน แล้วค่อย Regenerate\n\n(Please Pause the automation first before regenerating.)');
+                return;
+            }
 
-            const cascade = confirm("Regenerate all subsequent segments too?\nOK = Cascade (Everything after this changes)\nCancel = Single (Just this one)");
+            const isImageMode = state.config.outputMode === 'image';
+            const isLastScene = index + 1 >= state.segments.length;
+            const canCascade = !isImageMode && !isLastScene;
+
+            let cascade = false;
+            if (canCascade) {
+                // Video mode with subsequent scenes → ask about cascade
+                cascade = confirm(
+                    `🔄 Regenerate Scene ${index + 1}?\n\n` +
+                    `• OK: Regenerate scene นี้ + อัปเดต cascade ไปยังฉากถัดไปทั้งหมด\n` +
+                    `• Cancel: ยกเลิก`
+                );
+                if (!cascade) return; // user cancelled
+            } else {
+                // Text-to-image mode OR last scene → simple confirm
+                const confirmed = confirm(
+                    `🔄 Regenerate Scene ${index + 1}?\n\n` +
+                    `• OK: สร้างฉากนี้ใหม่\n` +
+                    `• Cancel: ยกเลิก`
+                );
+                if (!confirmed) return;
+            }
 
             const seg = state.segments[index];
             if (newPrompt && typeof newPrompt === 'string') {
@@ -3026,10 +3050,6 @@ if (window.GrokLoopInjected) {
             seg.videoUrl = null;
             seg.imageUrl = null;
 
-            if (cascade) {
-                // ...
-            }
-            // ... (rest is same, but I need to include it or carefully target)
             if (cascade) {
                 for (let i = index + 1; i < state.segments.length; i++) {
                     state.segments[i].status = 'pending';
